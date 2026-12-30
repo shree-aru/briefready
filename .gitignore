@@ -1,0 +1,11 @@
+node_modules/
+out/
+.next/
+.env*
+*.tsbuildinfo
+test-results/
+playwright-report/
+.sites-runtime/
+
+.DS_Store
+.openai/
