@@ -11,7 +11,13 @@ import {
   ArrowRight,
   SlidersHorizontal,
 } from "lucide-react";
-import { fields, sourceName, type Project, type Finding, task } from "./review";
+import {
+  labelFor,
+  sourceName,
+  type Project,
+  type Finding,
+  task,
+} from "./review";
 import {
   coverage,
   lockScope,
@@ -195,7 +201,7 @@ export function History({
         {rows.map((x) => (
           <div key={x.id} className="versionRow">
             <span>
-              {fields[x.field][0]} · {sourceName(x.src)}
+              {labelFor(x)} · {sourceName(x.src)}
             </span>
             “{x.quote}”
           </div>

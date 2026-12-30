@@ -40,6 +40,7 @@ import {
   changeExample,
   schema,
   fields,
+  labelFor,
   analyze,
   start,
   sourceName,
@@ -1068,7 +1069,7 @@ export default function Home() {
                               }
                             >
                               <b>
-                                {fields[x.field][0]}{" "}
+                                {labelFor(x)}{" "}
                                 {x.conflict && (
                                   <span className="conflict">
                                     Conflict
@@ -1154,7 +1155,7 @@ export default function Home() {
                               <button
                                 className="icon"
                                 title="Find in source"
-                                aria-label={"Capture " + fields[x.field][0]}
+                                aria-label={"Capture " + labelFor(x)}
                                 onClick={() => capture(x.field)}
                               >
                                 <Plus />
@@ -1317,7 +1318,7 @@ export default function Home() {
                         .map((x) => (
                           <div className="field" key={x.id}>
                             <div className="row between">
-                              <b>{fields[x.field][0]}</b>
+                              <b>{labelFor(x)}</b>
                               {p.edits[x.id] !== undefined ? (
                                 <button
                                   className="quiet tiny"
@@ -1339,7 +1340,7 @@ export default function Home() {
                               )}
                             </div>
                             <Editable
-                              label={fields[x.field][0]}
+                              label={labelFor(x)}
                               value={p.edits[x.id] ?? rowText(x)}
                               onChange={(v) => edit(x.id, v)}
                             />
@@ -1697,7 +1698,7 @@ export default function Home() {
                     open("Capture a quote", x.quote);
                   }}
                 >
-                  {fields[x.field][0]} · “{x.quote}”
+                  {labelFor(x)} · “{x.quote}”
                 </button>
               ))}
             </>
@@ -2109,7 +2110,7 @@ export default function Home() {
                 .filter((x) => x.src === p.sources.length)
                 .map((x) => (
                   <div className="change" key={x.id}>
-                    <b>{fields[x.field][0]}</b>{" "}
+                    <b>{labelFor(x)}</b>{" "}
                     <mark className={x.status}>
                       {x.conflict
                         ? "Conflict"

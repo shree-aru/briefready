@@ -216,3 +216,20 @@ it("preserves numerical changes and schedule conflicts", () => {
     expect.arrayContaining(["pages", "due"]),
   );
 });
+it("keeps a linked answer's topic in recaps, client links and printed versions", async () => {
+  const { recap } = await import("../app/workflow");
+  const { packet } = await import("../app/sharing");
+  const { snapshotText } = await import("../app/scope");
+  const p = start("Build a website.");
+  p.topics = ["guide:host"];
+  p.sent = questionSet(p, analyze(p).items).selected;
+  const text = "1. Our studio supplies the domain.";
+  const a = previewReply(p, text, pairAnswers(p, text));
+  expect(recap(a.next, a.items)).toContain(
+    "Domain & hosting — Our studio supplies the domain.",
+  );
+  expect(packet([], a.items, true).statements.join(" ")).toContain(
+    "Domain & hosting",
+  );
+  expect(snapshotText(lockScope(a.next)!, 0)).toContain("Domain & hosting");
+});

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fields, type Project, type Finding } from "./review";
+import { labelFor, type Project, type Finding } from "./review";
 const shape = z.object({
   v: z.literal(1),
   key: z.string().regex(/^[a-z0-9]{1,12}$/),
@@ -22,7 +22,7 @@ export function packet(
   const statements = include
     ? items
         .filter((x) => x.status === "Confirmed")
-        .map((x) => fields[x.field][0] + " — " + x.quote)
+        .map((x) => labelFor(x) + " — " + x.quote)
     : [];
   return {
     v: 1,

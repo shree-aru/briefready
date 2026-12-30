@@ -100,3 +100,34 @@ test("save, switch, search, reload and remove a project without losing the other
   await expect(button(page, "Open Logo work")).toHaveCount(1);
   await fit(page);
 });
+
+test("backup restore creates separate copies and keeps the active draft", async ({
+  page,
+}) => {
+  await page.goto("./?sample=scope-change", { waitUntil: "networkidle" });
+  await click(page, "Review request");
+  await click(page, "Recent projects");
+  await page.getByLabel("Project name").fill("Studio");
+  await click(page, "Save to projects");
+  await click(page, "Recent projects");
+  const file = page.waitForEvent("download");
+  await click(page, "Back up all");
+  const data = await file;
+  const stream = await data.createReadStream();
+  const pieces: Buffer[] = [];
+  for await (const piece of stream) pieces.push(piece);
+  await page
+    .locator('input[aria-label="Choose project backup"]')
+    .setInputFiles({
+      name: data.suggestedFilename(),
+      mimeType: "application/json",
+      buffer: Buffer.concat(pieces),
+    });
+  await click(page, "Restore copies");
+  await expect(button(page, "Open Studio")).toHaveCount(2);
+  await click(page, "Close");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("complementary")).toContainText("₹25,000");
+  await click(page, "Recent projects");
+  await expect(button(page, "Open Studio")).toHaveCount(2);
+});

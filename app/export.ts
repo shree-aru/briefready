@@ -1,4 +1,10 @@
-import { fields, sourceName, task, type Project, type Finding } from "./review";
+import {
+  labelFor,
+  sourceName,
+  task,
+  type Project,
+  type Finding,
+} from "./review";
 export function rowText(x: Finding) {
   return x.status === "Confirmed" ? x.quote : "To be confirmed";
 }
@@ -30,7 +36,7 @@ export function textBrief(p: Project, items: Finding[], md: boolean) {
             ? "New request (not included) · "
             : x.conflict
               ? "Conflict · "
-              : "") + fields[x.field][0],
+              : "") + labelFor(x),
         edit = p.edits[x.id];
       const ref =
         x.src < 0

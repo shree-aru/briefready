@@ -81,7 +81,7 @@ export function ProjectList({
       close();
       return;
     }
-    if (dirty && confirm?.id !== id) {
+    if (dirty && (confirm?.kind !== "open" || confirm.id !== id)) {
       ask({ id, kind: "open" });
       return;
     }

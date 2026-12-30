@@ -1,3 +1,4 @@
+import { topicTitles } from "./topics";
 import { parseChange, type Swap } from "./changes";
 import { calendarKey, price, sameValue, pageList } from "./values";
 import { z } from "zod";
@@ -77,6 +78,7 @@ const version = z.object({
         src: z.number().int().min(0),
         start: z.number().int().min(0),
         quote: z.string().min(1).max(LIMIT),
+        topic: z.string().max(70).optional(),
       }),
     )
     .min(1)
@@ -173,8 +175,14 @@ export type Finding = {
   conflict?: boolean;
   pending?: boolean;
   swap?: Swap;
+  topic?: string;
   manual?: boolean;
 };
+export function labelFor(row: { field: Field; topic?: string }) {
+  return row.field === "other" && row.topic
+    ? (topicTitles.get(row.topic) ?? fields[row.field][0])
+    : fields[row.field][0];
+}
 export function verified(
   sources: string[],
   x: Pick<Finding, "src" | "start" | "quote">,
@@ -237,6 +245,7 @@ export function analyze(project: Project) {
     why = "",
     manual = false,
     group = key(field, quote),
+    topic?: string,
   ) {
     const id = [src, start, quote.length, field, manual ? 1 : 0].join(".");
     if (why === "Proposed addition") {
@@ -252,6 +261,7 @@ export function analyze(project: Project) {
       quote,
       field,
       group,
+      ...(topic ? { topic } : {}),
       manual,
       why,
       status: why ? "Unclear" : "Confirmed",
@@ -773,6 +783,8 @@ export function analyze(project: Project) {
       m.field,
       m.uncertain ? "Flagged by you" : "",
       true,
+      m.topic || undefined,
+      m.topic,
     );
   // A linked design reference or page list is context, not a new feature.
   const selected = found.filter((x) => x.manual && !x.why);

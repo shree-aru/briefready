@@ -1,6 +1,7 @@
 import {
   analyze,
   fields,
+  labelFor,
   sourceName,
   task,
   verified,
@@ -39,12 +40,13 @@ export function lockScope(p: Project, items = analyze(p).items) {
     return null;
   const rows = items
     .filter((x) => x.status === "Confirmed" && verified(p.sources, x))
-    .map(({ id, field, src, start, quote }) => ({
+    .map(({ id, field, src, start, quote, topic }) => ({
       id,
       field,
       src,
       start,
       quote,
+      ...(topic ? { topic } : {}),
     }));
   if (!rows.length || rows.length > 300) return null;
   const lock = p.versions.at(-1);
@@ -141,7 +143,7 @@ export function snapshotText(p: Project, index: number) {
           ...rows.map(
             (r) =>
               "• " +
-              fields[r.field][0] +
+              labelFor(r) +
               " — “" +
               r.quote +
               "” (" +

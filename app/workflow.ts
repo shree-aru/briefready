@@ -1,7 +1,7 @@
 import { tailored } from "./insights";
 import {
   analyze,
-  fields,
+  labelFor,
   schema,
   task,
   tentative,
@@ -195,7 +195,7 @@ export function recap(p: Project, items: Finding[]) {
       : "";
   const core = firm
     .filter((x) => x.field !== "excluded")
-    .map((x) => fields[x.field][0] + " — " + x.quote);
+    .map((x) => labelFor(x) + " — " + x.quote);
   return [
     "Hi! Here’s my understanding of your request.",
     group("What you requested", core),
