@@ -1,6 +1,7 @@
 import {
   analyze,
   fields,
+  sourceName,
   task,
   verified,
   type Project,
@@ -122,4 +123,39 @@ export function quoteFor(p: Project, items: Finding[]) {
       ].join("\n\n")
     : "";
   return { rows, hours, total, valid, message };
+}
+
+export function snapshotText(p: Project, index: number) {
+  const v = p.versions[index];
+  if (!v) return "";
+  const group = (heading: string, excluded: boolean) => {
+    const rows = v.rows.filter((r) => (r.field === "excluded") === excluded);
+    return rows.length
+      ? [
+          heading,
+          ...rows.map(
+            (r) =>
+              "• " +
+              fields[r.field][0] +
+              " — “" +
+              r.quote +
+              "” (" +
+              sourceName(r.src) +
+              ")",
+          ),
+        ]
+      : [];
+  };
+  return [
+    "Recorded " +
+      new Date(v.saved).toLocaleString("en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "UTC",
+      }) +
+      " UTC",
+    ...group("CLIENT STATEMENTS", false),
+    ...group("EXCLUSIONS", true),
+    "This version records the client wording reviewed at the time. Please confirm any changes in writing.",
+  ].join("\n");
 }

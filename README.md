@@ -4,7 +4,7 @@
 
 **GitHub Pages** · [https://shree-aru.github.io/briefready/](https://shree-aru.github.io/briefready/)
 
-[Try the example](#try-a-real-scoping-decision) · [Development](#development) · [Privacy](#privacy-and-limits)
+[Try Scope Lock](#try-scope-lock) · [Review a vague request](#try-a-real-scoping-decision) · [Development](#development) · [Privacy](#privacy-and-limits)
 
 **If they didn’t say it, we won’t assume it.**
 
@@ -13,6 +13,18 @@ BriefReady helps freelancers and small teams turn client messages into an editab
 Built by **CypherSquad**. The GitHub Pages app runs in your browser without an account, database or API key.
 
 ![BriefReady highlights the client's original words beside one confirmed deliverable, two unclear phrases and six missing decisions.](docs/review.jpeg)
+
+## Try Scope Lock
+
+A client agreed to a ₹25,000 website. Then a message arrives asking for a payment gateway, login and an admin dashboard. How much extra work does that add?
+
+1. Open **[BriefReady on GitHub Pages](https://shree-aru.github.io/briefready/)**. Choose **Scope change** and **Review request**.
+2. Click **Lock scope**. Read the client statements, check the box and choose **Lock version 1**.
+3. Choose **Add reply → Try sample reply → Review changes → Merge reply**. Open **Scope v1** to compare, or go straight to **Quote separately**.
+4. Try ₹500 per hour and enter 6, 8 and 12 hours. The estimate comes to **26 hours · ₹13,000 extra**. These are example inputs. Use your own hours and rate for real work.
+5. Copy the estimate or select **Print / PDF**. Keep the three items outside your checklist until you agree on the change. Choose **Include** or **Leave out** for each item, then save a new version if the scope changed.
+
+A lock records the exact statements you reviewed. It does not establish client approval. Open **Scope v1** and choose **Print v1 / PDF** for a clean copy of that version. Save your review file or opt into local storage to keep the history.
 
 ## Quick start
 
@@ -58,6 +70,11 @@ Also add a booking form.
 
 | Tool | How it helps |
 | --- | --- |
+| Readiness | See which key decisions have answers. Click the percentage to inspect the breakdown or adjust weights from 1× to 5×. Pending extras are separate. |
+| Import | Drop in a document or screenshot. Check and correct extracted text before adding it as a request or reply. |
+| Client link | Preview the chosen questions and optional confirmed statements. Clients can fill in answers, copy the response and send it back through your existing conversation. Paste the whole response into Add reply. |
+| Scope Lock | Compare up to 12 dated snapshots of confirmed client statements. New tasks await a decision. Unresolved conflicts prevent a new lock. |
+| Quote separately | Use your own rate in INR, USD, GBP, EUR, CAD or AUD. Blank hours omit a line. Each line rounds to the nearest minor currency unit. |
 | Tone Switch | Choose Friendly, Formal or Brief, then edit individual questions and copy the list. |
 | Reply Merge | Match numbered responses to the last copied questions. Inspect the proposed changes before merging. |
 | Conflict Catcher | Compare conflicting statements, such as two delivery dates. Choose the applicable quote after the client clarifies. |
@@ -68,10 +85,14 @@ Use **Copy brief** for an internal handoff in text or Markdown. Use **Client rec
 
 ## Privacy and limits
 
+- Client links encode the preview in the URL fragment. Anyone with the link can read or change it. Keep sensitive details out of links. There is no automatic sync, recipient tracking or identity verification. A list identifier helps catch replies to a different set of questions.
+- Imports accept TXT, Markdown, DOCX, text PDFs up to 30 pages, and PNG, JPEG or WebP screenshots up to 16 megapixels. The file limit is 12 MB. For a scanned PDF, import a screenshot of the relevant page. The English OCR reader loads on demand. Always verify names, dates, amounts and exclusions against the original file.
+- When the browser reports an on-device language model is already available, **Check with on-device AI** offers an optional second pass. Each suggestion must match the request and is presented for manual review. The core workflow works without a model.
+
 - The static app processes messages in the browser. It accepts one request and up to 11 replies, with a limit of 6,000 characters per message.
 - The shield menu lets you remember one review on the current device. **Save review** downloads a JSON file for a separate project. Restore it through **Privacy & storage → Open review file**.
 - Browser drafts and downloaded files are unencrypted and include original messages. Avoid shared devices and handle exports as client documents.
-- An exact match proves the words appeared in the message. It cannot establish intent. The English rules can miss unusual phrasing, conditions and exclusions. Check the source before committing to scope or price.
+- An exact match proves the words appeared in the message. It cannot establish intent. Rules cover English and a limited set of Romanised Hindi phrases. They can miss unusual phrasing, conditions and exclusions. A 100% readiness score only means the tracked fields have answers. Check the source before committing to scope or price.
 
 ## How it works
 
@@ -83,6 +104,10 @@ The app stores each quoted finding with its source message and character positio
 | `app/review.ts` | TypeScript extraction rules, Zod validation, quote verification and conflict detection |
 | `app/values.ts` | Date and budget comparison |
 | `app/workflow.ts` | Numbered questions, reply matching, review files and client recaps |
+| `app/scope.ts` | Readiness, snapshots, comparisons and itemised estimates |
+| `app/sharing.ts` | Client link validation, compact form data and numbered responses |
+| `app/importer.ts` | PDF.js, fflate and Tesseract.js with locally served workers and English data |
+| `app/local-ai.ts` | Optional browser model, schema checks and source filtering |
 | `app/export.ts` | Brief and checklist exports |
 | `pages/api/suggest.ts` | Optional server-side suggestions through Groq, disabled on GitHub Pages |
 
@@ -96,6 +121,7 @@ After the quick start, stop the development server and run the checks below. The
 npm test
 npm run build
 npm run check
+node scripts/check-export.mjs
 node demo.mjs
 ```
 
@@ -103,22 +129,23 @@ The default build exports the static site to `out/`. Serve that folder at the ro
 
 ### GitHub Pages
 
-The [deployment workflow](.github/workflows/pages.yml) runs on pushes to `main` and manual dispatch. It runs the unit tests, applies the repository base path, builds the app, checks TypeScript and verifies local asset paths before deploying `out/`. Choose **GitHub Actions** as the source in **Settings → Pages**. No Groq credentials are needed.
+The [deployment workflow](.github/workflows/pages.yml) runs on pushes to `main` and manual dispatch. It runs the unit tests, applies the repository base path, builds the app, checks TypeScript and verifies local asset paths, then runs Playwright at desktop and phone widths before deploying `out/`. Choose **GitHub Actions** as the source in **Settings → Pages**. No Groq credentials are needed.
 
 ### Testing
 
-The release includes **68 passing Vitest checks** covering synthetic requests, exact quotes, conflicts, reply matching, exports and mocked provider responses. See the [test log](docs/test-run.txt) for the recorded run. These checks do not measure accuracy on real client projects.
+Check [the latest GitHub Actions run](https://github.com/shree-aru/briefready/actions/workflows/pages.yml) for current results. Vitest covers synthetic requests, exact quotes, conflicts, scope history, cost calculations, sharing and mocked model responses. Playwright exercises the static build, including the client form, PDF and Word import, and screenshot OCR. Phone tests use a narrow Chrome viewport. These checks do not measure accuracy on real client projects.
 
 For desktop and mobile browser tests, start `npm run local` and run the following in a second terminal.
 
 ```sh
 npx playwright install chromium
-npm run e2e
+npm run e2e -- --workers=1
 ```
 
 ## Project resources
 
 - [Research notes](docs/research.md) contain background research and product comparisons.
+- The build copies PDF.js, Tesseract.js, OCR data from `@tesseract.js-data/eng`, and associated notices to `public/reader/`. DOCX extraction uses fflate.
 - `docs/` includes notices for the fonts, icons and Next.js.
 
 Developed by **CypherSquad** with OpenAI Codex assistance.

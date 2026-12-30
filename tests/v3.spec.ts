@@ -139,3 +139,35 @@ test("import text, Word, PDF and a screenshot without uploading the document", a
   await expect(page.locator("#request")).toHaveValue("Corrected");
   expect(remote).toEqual([]);
 });
+
+test("saved review restores its locked statements and print option", async ({
+  page,
+}) => {
+  await review(page, "Scope change");
+  await button(page, "Lock scope").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox").check();
+  await button(page, "Lock version 1").click();
+  await button(page, "Scope v1").click();
+  const exportFile = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Save review", exact: true })
+    .click();
+  const file = await exportFile;
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  await page.reload({ waitUntil: "networkidle" });
+  await page
+    .locator('input[aria-label="Open review file"]')
+    .setInputFiles({
+      name: file.suggestedFilename(),
+      mimeType: "application/json",
+      buffer: Buffer.concat(chunks),
+    });
+  await button(page, "Open review").click();
+  await button(page, "Scope v1").click();
+  await expect(dialog.getByRole("button", { name: /Print v1/ })).toBeVisible();
+  await dialog.getByText("View locked statements").click();
+  await expect(dialog).toContainText("₹25,000");
+});

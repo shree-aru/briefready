@@ -10,7 +10,14 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { fields, sourceName, type Project, type Finding, task } from "./review";
-import { coverage, lockScope, compareScope, money, quoteFor } from "./scope";
+import {
+  coverage,
+  lockScope,
+  compareScope,
+  money,
+  quoteFor,
+  snapshotText,
+} from "./scope";
 
 export type Panel = "Project readiness" | "Scope Lock" | "Quote separately";
 type Props = {
@@ -137,11 +144,13 @@ export function History({
   show,
   lock,
   save,
+  print,
   reply,
   review,
 }: Omit<Props, "edit"> & {
   lock: (v: Project) => void;
   save: () => void;
+  print: (title: string, body: string) => void;
   reply: () => void;
   review: () => void;
 }) {
@@ -190,6 +199,15 @@ export function History({
               Save review
             </button>
           </div>
+          <button
+            className="quiet"
+            onClick={() =>
+              print("Project scope · v" + (index + 1), snapshotText(p, index))
+            }
+          >
+            <Printer />
+            Print v{index + 1} / PDF
+          </button>
           <details>
             <summary>View locked statements</summary>
             {group("Version " + (index + 1), base.rows)}

@@ -377,47 +377,35 @@ export function analyze(project: Project) {
               /web $/i.test(clause.slice(0, m.index))
             )
               continue;
+            // A later reference to an existing form in acceptance criteria
+            // describes the expected outcome, not a second deliverable.
             if (
               f === "features" &&
-              /^(?:dashboard|blog|newsletter)$/i.test(word) &&
-              !/\b(?:include|add|with|has|including|and|needs a)\b/i.test(
-                clause,
+              /^forms?$/i.test(word) &&
+              /\b(?:the|this|that|these|those) $/i.test(
+                clause.slice(0, m.index),
+              ) &&
+              !neg &&
+              found.some(
+                (a) =>
+                  a.field === "features" &&
+                  !a.why &&
+                  /\bforms?$/i.test(a.quote),
               )
             )
               continue;
-            if (
-              f === "features" &&
-              /^(dashboard|blog|newsletter)$/i.test(word) &&
-              !web.test(source) &&
-              !mobile.test(source)
-            )
-              continue;
-            if (
-              f === "deliverable" &&
-              /^(dashboard|blog|newsletter)$/i.test(word) &&
-              (web.test(source) || mobile.test(source)) &&
-              /\b(with|include|add|and|has)\b/i.test(clause)
-            )
-              continue;
+            // A dashboard can be the project itself, or an addition to a site.
             if (
               (f === "deliverable" || f === "features") &&
-              /^(?:admin )?dashboard$/i.test(word)
+              /^(?:(?:admin )?dashboard|blog|newsletter)$/i.test(word)
             ) {
-              if (
-                f === "deliverable" &&
-                (/^admin /i.test(word) ||
-                  /admin $/i.test(clause.slice(0, m.index)) ||
-                  /\b(?:add|also|and|with|include)\b/i.test(clause))
-              )
-                continue;
-              if (
-                f === "features" &&
-                /^dashboard$/i.test(word) &&
-                /\b(?:add|also|and|with|include)\b/i.test(clause) === false &&
-                !web.test(source) &&
-                !mobile.test(source)
-              )
-                continue;
+              const nested =
+                /^admin /i.test(word) ||
+                (/\b(?:add|also|and|with|include|including|has|needs a)\b/i.test(
+                  clause,
+                ) &&
+                  (web.test(source) || mobile.test(source) || src > 0));
+              if ((f === "features") !== nested) continue;
             }
             const context = clause.slice(0, m.index);
             if (
@@ -536,7 +524,7 @@ export function analyze(project: Project) {
           "Needs a concrete example",
         );
         scan(
-          /\b(?:jaldi(?: se)?|kal tak|agle hafte|iss? hafte|parso tak|asap|a\.s\.a\.p|as soon as possible|quickly|soon|urgent(?:ly)?|fast|immediately|today|tomorrow|(?:next|this) (?:week|month|weekend)|(?:by )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|end of (?:the )?(?:month|week)|in a few days|(?:in|within) (?:\d+|\w+) (?:days?|weeks?|months?))\b/gi,
+          /\b(?:jaldi(?: se)?|kal tak|(?:\d+|ek|do|teen|char) (?:din|hafto?n?|hafte|weeks?|months?|mahine) (?:mein|me|tak)|agle hafte|iss? hafte|parso tak|asap|a\.s\.a\.p|as soon as possible|quickly|soon|urgent(?:ly)?|fast|immediately|today|tomorrow|(?:next|this) (?:week|month|weekend)|(?:by )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|end of (?:the )?(?:month|week)|in a few days|(?:in|within) (?:\d+|\w+) (?:days?|weeks?|months?))\b/gi,
           "due",
           "Needs a calendar date",
         );
@@ -731,6 +719,7 @@ export function analyze(project: Project) {
   }
   for (const x of found.filter((x) => x.field === "excluded" && !x.why)) {
     const excludedPart = x.quote.slice(Math.max(0, x.quote.search(negative)));
+    const clashes = new Set<string>();
     for (const term of [
       ...(excludedPart.match(features) || []),
       ...(excludedPart.match(deliver) || []),
@@ -739,9 +728,15 @@ export function analyze(project: Project) {
       if (
         found.some((y) => y.field !== "excluded" && y.group === g && !y.why)
       ) {
-        x.group = g;
-        break;
+        clashes.add(g);
       }
+    }
+    // One exclusion may rule out several tasks. Each reversal must be resolved.
+    let first = true;
+    for (const group of clashes) {
+      if (first) x.group = group;
+      else found.push({ ...x, group, id: x.id + "." + group });
+      first = false;
     }
   }
   const all: Finding[] = [];

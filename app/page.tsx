@@ -983,7 +983,12 @@ export default function Home() {
                               <b>
                                 {fields[x.field][0]}{" "}
                                 {x.conflict && (
-                                  <span className="conflict">Conflict</span>
+                                  <span className="conflict">
+                                    Conflict
+                                    {x.group.startsWith("scope:")
+                                      ? " · " + x.group.slice(6)
+                                      : ""}
+                                  </span>
                                 )}
                               </b>
                               <span>
@@ -1474,6 +1479,7 @@ export default function Home() {
               items={items}
               show={open}
               save={saveDraft}
+              print={print}
               review={goChanges}
               reply={() => open("Add client reply")}
               lock={(v) => {

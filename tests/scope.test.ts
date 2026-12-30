@@ -1,3 +1,4 @@
+import { snapshotText } from "../app/scope";
 import { it, expect } from "vitest";
 import {
   analyze,
@@ -205,4 +206,42 @@ it("distinguishes confirmations of different scopes with identical question list
   const text = replyFrom(a, [], true);
   expect(wrongList(text, [], a.key)).toBe(false);
   expect(wrongList(text, [], b.key)).toBe(true);
+});
+
+it("counts the contact form once even when it appears in acceptance criteria", () => {
+  expect(
+    analyze(p)
+      .items.filter(task)
+      .map((x) => x.quote),
+  ).toEqual(["3-page", "website", "contact form"]);
+});
+it("exports only the statements in the selected snapshot", () => {
+  const text = snapshotText({ ...changed.next, extra: ["private"] }, 0);
+  expect(text).toContain("₹25,000");
+  expect(text).not.toMatch(/private|payment gateway|dashboard/);
+});
+it("prices a standalone dashboard request separately after locking a website", () => {
+  const a = previewReply(locked, "Can you add a dashboard?");
+  expect(a.items.filter((x) => x.pending).map((x) => x.quote)).toEqual([
+    "dashboard",
+  ]);
+});
+it("detects multiple reversals of a single exclusion", () => {
+  const a = previewReply(
+    start("Build a website. No login or payments."),
+    "Add login and payments.",
+  );
+  expect(
+    a.items
+      .filter((x) => x.conflict && x.field === "features")
+      .map((x) => x.quote),
+  ).toEqual(["login", "payments"]);
+  expect(a.items.filter(task).map((x) => x.quote)).toEqual(["website"]);
+});
+it("asks for an exact calendar date for a relative Hinglish deadline", () => {
+  expect(
+    analyze(start("Website 2 hafte mein chahiye.")).items.find(
+      (i) => i.field === "due",
+    )?.status,
+  ).toBe("Unclear");
 });
