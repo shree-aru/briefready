@@ -1,0 +1,33 @@
+{
+ "name": "briefready-review",
+ "private": true,
+ "version": "1.0.0",
+ "scripts": {
+  "build": "next build --webpack",
+  "test": "vitest run",
+  "check": "tsc --noEmit",
+  "e2e": "playwright test",
+  "local": "next dev --webpack",
+  "start": "next start"
+ },
+ "dependencies": {
+  "@fontsource-variable/bricolage-grotesque": "^5.2.0",
+  "@fontsource-variable/inter": "^5.2.0",
+  "@tailwindcss/postcss": "^4.1.0",
+  "lucide-react": "^0.562.0",
+  "next": "16.5.3",
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0",
+  "tailwindcss": "^4.1.0",
+  "zod": "^4.2.0"
+ },
+ "devDependencies": {
+  "@playwright/test": "^1.57.0",
+  "@types/node": "^24.0.0",
+  "@types/react": "^19.2.0",
+  "@types/react-dom": "^19.2.0",
+  "prettier": "^3.7.0",
+  "typescript": "^5.9.0",
+  "vitest": "^4.0.0"
+ }
+}
