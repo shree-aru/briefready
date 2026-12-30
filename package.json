@@ -1,24 +1,30 @@
 {
  "name": "briefready-review",
  "private": true,
- "version": "1.0.0",
+ "version": "3.0.0",
  "scripts": {
   "build": "next build --webpack",
   "test": "vitest run",
   "check": "tsc --noEmit",
   "e2e": "playwright test",
   "local": "next dev --webpack",
-  "start": "next start"
+  "start": "next start",
+  "prelocal": "node scripts/import-assets.mjs",
+  "prebuild": "node scripts/import-assets.mjs"
  },
  "dependencies": {
   "@fontsource-variable/bricolage-grotesque": "^5.2.0",
   "@fontsource-variable/inter": "^5.2.0",
   "@tailwindcss/postcss": "^4.1.0",
+  "@tesseract.js-data/eng": "1.0.0",
+  "fflate": "0.8.2",
   "lucide-react": "^0.562.0",
   "next": "16.5.3",
+  "pdfjs-dist": "5.4.624",
   "react": "^19.2.0",
   "react-dom": "^19.2.0",
   "tailwindcss": "^4.1.0",
+  "tesseract.js": "7.0.0",
   "zod": "^4.2.0"
  },
  "devDependencies": {

@@ -38,6 +38,17 @@ jobs:
           npm run build
           npm run check
           node scripts/check-export.mjs
+      - name: Check desktop and phone workflows on the exported site
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          export TEST_BROWSER_PATH="$(command -v google-chrome)"
+          export TEST_URL="http://127.0.0.1:4173${PAGES_BASE_PATH}/"
+          node demo.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused "$TEST_URL" -o /dev/null
+          npm run e2e -- --workers=1 --reporter=list
       - uses: actions/upload-pages-artifact@v4
         with:
           path: out

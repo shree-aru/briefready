@@ -1,6 +1,11 @@
 import { calendarKey, price, sameValue, pageList } from "./values";
 import { z } from "zod";
 export const LIMIT = 6000;
+export const changeExample = {
+  name: "Scope change",
+  text: "Build a 3-page website with a contact form. Budget ₹25,000. Launch by 12 May 2027. We will provide the copy and photos. Anu will approve the site. Done when the form sends an email.",
+  reply: "Also add a payment gateway, login and an admin dashboard.",
+};
 export const examples = [
   {
     name: "Website redesign",
@@ -60,7 +65,29 @@ export const fields = {
 } as const;
 export type Field = keyof typeof fields;
 export const labels = Object.keys(fields) as Field[];
+const version = z.object({
+  saved: z.string().datetime(),
+  messages: z.number().int().min(1).max(12),
+  rows: z
+    .array(
+      z.object({
+        id: z.string(),
+        field: z.enum(labels),
+        src: z.number().int().min(0),
+        start: z.number().int().min(0),
+        quote: z.string().min(1).max(LIMIT),
+      }),
+    )
+    .min(1)
+    .max(300),
+});
+const numeric = z.string().regex(/^\d{0,7}(?:\.\d{0,2})?$/);
 export const schema = z.object({
+  versions: z.array(version).max(12).default([]),
+  rate: numeric.default(""),
+  currency: z.enum(["INR", "USD", "EUR", "GBP", "AUD", "CAD"]).default("INR"),
+  hours: z.record(z.string(), numeric).default({}),
+  weights: z.record(z.string(), z.number().int().min(1).max(5)).default({}),
   sources: z
     .array(
       z
@@ -90,6 +117,10 @@ export const schema = z.object({
   custom: z.record(z.string(), z.string().max(800)).default({}),
   muted: z.record(z.string(), z.boolean()).default({}),
   tone: z.enum(["Friendly", "Formal", "Brief"]).default("Friendly"),
+  sentKey: z
+    .string()
+    .regex(/^[a-z0-9]{0,12}$/)
+    .default(""),
   sent: z
     .array(
       z.object({
@@ -142,15 +173,15 @@ const norm = (s: string) => s.toLowerCase().replace(/[,\s-]/g, "");
 export const injection =
   /ignore (?:all |the )?(?:above|previous|prior|system)|system prompt|developer message|mark (?:everything|all|.+ as) confirmed|output (?:only|json)|<script|pretend (?:that|you)|act as |override (?:the |all )?instructions/i;
 export const tentative =
-  /\b(maybe|might|consider(?:ing)?(?! it done)|possibly|if possible|ideally|hopefully|could|optional|perhaps|potentially|probably|roughly|around|estimate|may need|later|not sure|or|tbd|unsure|depending on|nice to have|if we|preferably|tentative|thinking of|except|not yet|not confirmed)\b/i;
+  /\b(baad mein|baad me|bad mein|shayad|ho sake|ho sakta|agle phase|eventually|phase (?:2|two)|future release|next release|next phase|down the road|in future|maybe|might|consider(?:ing)?(?! it done)|possibly|if possible|ideally|hopefully|could|optional|perhaps|potentially|probably|roughly|around|estimate|may need|later|not sure|or|tbd|unsure|depending on|nice to have|if we|preferably|tentative|thinking of|except|not yet|not confirmed)\b/i;
 const negative =
-  /\b(no|not|without|exclude[ds]?|excluding|omit|skip|never|don['’]?t|doesn['’]?t|won['’]?t|cannot|can['’]?t|out of scope|avoid|remove|isn['’]?t)\b/i;
+  /\b(nahi|nahin|nhi|mat karo|mat karna|no|not|without|exclude[ds]?|excluding|omit|skip|never|don['’]?t|doesn['’]?t|won['’]?t|cannot|can['’]?t|out of scope|avoid|remove|isn['’]?t)\b/i;
 const dates =
   /\b(?:(?:\d{1,2}(?:st|th|nd|rd)?\s+(?:of\s+)?)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)(?:\s+\d{1,2}(?:st|th|nd|rd)?)?(?:,?\s+20\d\d)?|\d{4}-\d\d-\d\d|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/gi;
 const deliver =
-  /\b(?:landing pages?|(?:portfolio |e-?commerce |business |company )?web ?sites?|web apps?|web applications?|(?:mobile |android |ios |desktop )?apps?|e-?commerce (?:store|site)|online store|site|logo(?:s| design)?|brand (?:guidelines|identity|kit)|style guide|brochure|poster|business cards?|packaging|banners?|flyers?|portfolio|illustrations?|(?:instagram |youtube |social media )?(?:reels?|shorts?|videos?)|social media (?:posts?|graphics|campaign)|reels?|videos?|animations?|pitch deck|presentation|newsletter|articles?|blog posts?|report|backend|API|plugin|prototype|wireframes?|mockups?|dashboard|chatbot|email templates?|design system|infographic|catalogue?|podcast|software|platform|portal|shop|blog|game|script|copywriting)\b/gi;
+  /\b(?:admin dashboard|landing pages?|(?:portfolio |e-?commerce |business |company )?web ?sites?|web apps?|web applications?|(?:mobile |android |ios |desktop )?apps?|e-?commerce (?:store|site)|online store|site|logo(?:s| design)?|brand (?:guidelines|identity|kit)|style guide|brochure|poster|business cards?|packaging|banners?|flyers?|portfolio|illustrations?|(?:instagram |youtube |social media )?(?:reels?|shorts?|videos?)|social media (?:posts?|graphics|campaign)|reels?|videos?|animations?|pitch deck|presentation|newsletter|articles?|blog posts?|report|backend|API|plugin|prototype|wireframes?|mockups?|dashboard|chatbot|email templates?|design system|infographic|catalogue?|podcast|software|platform|portal|shop|blog|game|script|copywriting)\b/gi;
 const features =
-  /\b(?:(?:email |social |google |user )?(?:login|log in|sign[- ]?(?:up|in)|authentication)|google maps?|whatsapp (?:booking|chat|integration|button)|subtitles?|captions?|voice[- ]?over|background music|colour grading|color grading|appointment schedul(?:ing|er)|(?:razorpay|stripe) checkout|payment links?|sign[- ]?out|product details?|order tracking|discount codes?|coupon codes?|multi[- ]language support|shopping bag|registration|account creation|contact (?:us )?(?:forms?|page)|(?:enquiry|inquiry|booking|lead|feedback|registration|search|application|signup|sign-up|subscription|order) forms?|forms?|(?:online |appointment )?(?:booking|reservations?)(?: system| calendar| engine)?|(?:online |card |stripe |secure )?payments?(?: gateway| integration| processing| system)?|checkout|(?:shopping )?cart|product (?:catalog(?:ue)?|listings?|filters?|pages?)|search(?: bar)?|filters?|testimonials|image gallery|gallery|reviews|user profiles?|analytics|(?:push |email )?notifications|(?:live )?chat|maps?|menu|dark mode|(?:admin )?(?:panel|dashboard)|subscriptions?|inventory management|cms|seo|newsletter|calendar|wishlist|file upload|export to (?:csv|pdf)|password reset|blog|multilingual support|whatsapp(?: button| integration)?)\b/gi;
+  /\b(?:two.factor authentication|otp (?:login|verification)|shopping basket|admin (?:access|controls)|invoice generation|delivery tracking|live tracking|reporting|inventory sync|(?:gst|tax) invoices?|email reminders?|sms (?:alerts?|notifications?)|recurring billing|social sharing|(?:email |social |google |user )?(?:login|log in|sign[- ]?(?:up|in)|authentication)|google maps?|whatsapp (?:booking|chat|integration|button)|subtitles?|captions?|voice[- ]?over|background music|colour grading|color grading|appointment schedul(?:ing|er)|(?:razorpay|stripe) checkout|payment links?|sign[- ]?out|product details?|order tracking|discount codes?|coupon codes?|multi[- ]language support|shopping bag|registration|account creation|contact (?:us )?(?:forms?|page)|(?:enquiry|inquiry|booking|lead|feedback|registration|search|application|signup|sign-up|subscription|order) forms?|forms?|(?:online |appointment )?(?:booking|reservations?)(?: system| calendar| engine)?|(?:online |card |stripe |secure )?payments?(?: gateway| integration| processing| system)?|checkout|(?:shopping )?cart|product (?:catalog(?:ue)?|listings?|filters?|pages?)|search(?: bar)?|filters?|testimonials|image gallery|gallery|reviews|user profiles?|analytics|(?:push |email )?notifications|(?:live )?chat|maps?|menu|dark mode|(?:admin )?(?:panel|dashboard)|subscriptions?|inventory management|cms|seo|newsletter|calendar|wishlist|file upload|export to (?:csv|pdf)|password reset|blog|multilingual support|whatsapp(?: button| integration)?)\b/gi;
 const tech =
   /\b(?:WordPress|Shopify|Webflow|React(?:\.js)?|Next\.js|Figma|Flutter|Laravel|Firebase|Stripe|Razorpay|WooCommerce|Squarespace|Tailwind(?: CSS)?|Python|Django|Vue(?:\.js)?|iOS|Android|mobile[- ]friendly|responsive|WCAG(?: \d\.\d)?(?: AA)?|English|Hindi|(?:\d+|one|two|three) (?:rounds? of )?revisions?)\b/gi;
 const creative =
@@ -179,6 +210,7 @@ function key(f: Field, s: string) {
 export function analyze(project: Project) {
   const { sources, picks, holds } = project;
   const found: Finding[] = [];
+  const proposals = new Set<string>();
   let skipped = 0,
     recognized = false;
   function add(
@@ -191,6 +223,12 @@ export function analyze(project: Project) {
     group = key(field, quote),
   ) {
     const id = [src, start, quote.length, field, manual ? 1 : 0].join(".");
+    if (why === "Proposed addition") {
+      if (found.some((a) => a.group === group && a.field === field && !a.why))
+        return;
+      proposals.add(id);
+      why = "";
+    }
     const x: Finding = {
       id,
       src,
@@ -258,6 +296,10 @@ export function analyze(project: Project) {
           raw.endsWith("?") ||
           /^(?:what|who|how|can we|can you|is it|do you|do we|would you)\b/i.test(
             raw.trim(),
+          );
+        const deferred =
+          /\b(?:later|baad mein|baad me|phase (?:2|two)|next release|future release|next phase|eventually)\b/i.test(
+            clause,
           );
         const vague =
           tentative.test(clause) ||
@@ -357,8 +399,52 @@ export function analyze(project: Project) {
               /\b(with|include|add|and|has)\b/i.test(clause)
             )
               continue;
+            if (
+              (f === "deliverable" || f === "features") &&
+              /^(?:admin )?dashboard$/i.test(word)
+            ) {
+              if (
+                f === "deliverable" &&
+                (/^admin /i.test(word) ||
+                  /admin $/i.test(clause.slice(0, m.index)) ||
+                  /\b(?:add|also|and|with|include)\b/i.test(clause))
+              )
+                continue;
+              if (
+                f === "features" &&
+                /^dashboard$/i.test(word) &&
+                /\b(?:add|also|and|with|include)\b/i.test(clause) === false &&
+                !web.test(source) &&
+                !mobile.test(source)
+              )
+                continue;
+            }
             const context = clause.slice(0, m.index);
+            if (
+              deferred &&
+              (f === "features" || f === "deliverable") &&
+              /\b(?:don['’]?t|do not|exclude|skip|not)\b.{0,60}\b(?:first release|phase (?:1|one)|v1|initial launch|first version|launch)\b/i.test(
+                raw,
+              ) &&
+              /\b(?:it|them|this|these)\b/i.test(raw) &&
+              (raw.match(features) || []).length === 1 &&
+              f === "features"
+            ) {
+              add(
+                src,
+                sentence.index!,
+                raw.trimEnd(),
+                "excluded",
+                "",
+                false,
+                key(f, word),
+              );
+              continue;
+            }
             const localNeg =
+              /^(?:\s+\w+){0,2}\s+(?:nahi|nahin|nhi|mat karna|mat karo)\b/i.test(
+                clause.slice(m.index + word.length),
+              ) ||
               inheritedNeg ||
               negative.test(context) ||
               /^\s+(?:is |are |will be )?(?:not |excluded|out of scope|isn['’]t|won['’]t)/i.test(
@@ -373,6 +459,22 @@ export function analyze(project: Project) {
                   /\b(?:but|instead|rather|except|not only|not sure|not yet|and (?:add|include|build|use))\b/i.test(
                     clause,
                   )));
+            // A polite follow-up can be priced, but is never auto-accepted.
+            if (
+              src > 0 &&
+              (f === "features" || f === "deliverable") &&
+              !why &&
+              /^(?:can|could|would) you (?:please )?(?:also )?(?:add|include|build|implement)\b/i.test(
+                raw.trim(),
+              ) &&
+              !negative.test(raw) &&
+              !deferred &&
+              !tentative.test(raw.trim().replace(/^could you /i, "")) &&
+              !/\b(if|instead|unless|either)\b/i.test(raw)
+            ) {
+              emit(f, word, m.index!, "Proposed addition");
+              continue;
+            }
             if ((exclusion || ambiguous || vague) && !why) {
               const offset =
                 exclusion && !ambiguous && /\bwithout\b/i.test(context)
@@ -394,6 +496,17 @@ export function analyze(project: Project) {
             emit(f, word, m.index!, why);
           }
         }
+        if (
+          /\b(?:copy|content|photos?|images?)\b/i.test(clause) &&
+          /\b(?:hum|main|ham|client)\b/i.test(clause) &&
+          /\b(?:denge|dunga|dungi|dega|degi|bhejenge|karenge)\b/i.test(clause)
+        )
+          emit("owner", clause, 0, neg || vague ? maybe : "");
+        if (
+          /\b(?:approve|approval|sign off)\b/i.test(clause) &&
+          /\b(?:karega|karegi|karenge)\b/i.test(clause)
+        )
+          emit("approver", clause, 0, neg || vague ? maybe : "");
         scan(deliver, "deliverable");
         scan(features, "features");
         scan(tech, "constraint");
@@ -423,12 +536,12 @@ export function analyze(project: Project) {
           "Needs a concrete example",
         );
         scan(
-          /\b(?:asap|a\.s\.a\.p|as soon as possible|quickly|soon|urgent(?:ly)?|fast|immediately|today|tomorrow|(?:next|this) (?:week|month|weekend)|(?:by )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|end of (?:the )?(?:month|week)|in a few days|(?:in|within) (?:\d+|\w+) (?:days?|weeks?|months?))\b/gi,
+          /\b(?:jaldi(?: se)?|kal tak|agle hafte|iss? hafte|parso tak|asap|a\.s\.a\.p|as soon as possible|quickly|soon|urgent(?:ly)?|fast|immediately|today|tomorrow|(?:next|this) (?:week|month|weekend)|(?:by )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|end of (?:the )?(?:month|week)|in a few days|(?:in|within) (?:\d+|\w+) (?:days?|weeks?|months?))\b/gi,
           "due",
           "Needs a calendar date",
         );
         scan(
-          /\b(?:cheap|affordable|low budget|tight budget|budget[- ]friendly|reasonable price|flexible budget)\b/gi,
+          /\b(?:budget (?:baad (?:mein|me)|bad mein|abhi nahi)|cheap|affordable|low budget|tight budget|budget[- ]friendly|reasonable price|flexible budget)\b/gi,
           "budget",
           "Needs a budget range",
         );
@@ -670,7 +783,9 @@ export function analyze(project: Project) {
       );
     for (const x of rows)
       all.push(
-        project.pending[x.id] && !x.conflict
+        (project.pending[x.id] ||
+          (proposals.has(x.id) && project.pending[x.id] !== false)) &&
+          !x.conflict
           ? {
               ...x,
               status: "Unclear",
@@ -679,9 +794,25 @@ export function analyze(project: Project) {
             }
           : holds[x.id]
             ? { ...x, status: "Unclear", why: "Flagged by you" }
-            : x,
+            : proposals.has(x.id) && project.pending[x.id] === false
+              ? { ...x, manual: true }
+              : x,
       );
   }
+  // Once a version is locked, even an unqualified new task needs a decision.
+  const lock = project.versions.at(-1);
+  if (lock)
+    for (const x of all) {
+      if (
+        task(x) &&
+        !lock.rows.some((r) => r.id === x.id) &&
+        project.pending[x.id] !== false
+      ) {
+        x.pending = true;
+        x.status = "Unclear";
+        x.why = "Outside the locked scope";
+      }
+    }
   const main =
     all
       .filter((x) => x.field === "deliverable" && x.status === "Confirmed")
@@ -725,6 +856,7 @@ export function analyze(project: Project) {
   return {
     items: all.sort((a, b) => a.src - b.src || a.start - b.start),
     skipped,
+    needed,
   };
 }
 export const sourceName = (src: number) =>

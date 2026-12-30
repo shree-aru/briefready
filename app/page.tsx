@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import {
   Clipboard,
+  Upload,
+  Link2,
   Copy,
   X,
   FileText,
@@ -34,6 +36,7 @@ import { Logo, Bubbles, Marker, Swash } from "./art";
 import {
   LIMIT,
   examples,
+  changeExample,
   schema,
   fields,
   analyze,
@@ -57,6 +60,19 @@ import {
 } from "./workflow";
 import { rowText, textBrief } from "./export";
 
+import {
+  ScopeStrip,
+  Readiness,
+  Estimate,
+  History,
+  PrintSheet,
+  type Panel,
+} from "./tools";
+import { ImportText } from "./input-tools";
+import { Client, Share } from "./client";
+import { decode, wrongList, type Packet } from "./sharing";
+import { localReview, readyAI } from "./local-ai";
+const samples = [...examples, changeExample];
 const ai = process.env.NEXT_PUBLIC_OPTIONAL_AI === "1";
 const statuses = ["Confirmed", "Unclear", "Missing"] as const;
 const symbols = {
@@ -67,6 +83,10 @@ const symbols = {
 const key = "briefready.v1";
 type Tab = "Review" | "Brief" | "Questions";
 type Modal =
+  | Panel
+  | "Client link"
+  | "Import file"
+  | "Import reply"
   | "Second review"
   | "How it works"
   | "Privacy & storage"
@@ -151,6 +171,11 @@ function Editable({
   );
 }
 export default function Home() {
+  const [client, setClient] = useState<Packet | null | undefined>(undefined);
+  const [deviceAI, enableDeviceAI] = useState(false);
+  const [paper, setPaper] = useState<{ title: string; body: string } | null>(
+    null,
+  );
   const [input, setInput] = useState(""),
     [p, setP] = useState<Project | null>(null),
     [remember, setRemember] = useState(false),
@@ -179,22 +204,38 @@ export default function Home() {
       { field: Field; quote: string }[]
     >([]),
     [statusText, setStatusText] = useState("");
+  function print(title: string, body: string) {
+    setPaper({ title, body });
+    setModal(null);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        window.addEventListener("afterprint", () => setPaper(null), {
+          once: true,
+        });
+        window.print();
+      }),
+    );
+  }
   async function consult() {
     if (!p) return;
     setStatusText("Checking…");
     setCandidates([]);
     try {
-      const response = await fetch("/api/suggest", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-BriefReady": "opt-in",
-        },
-        body: JSON.stringify({ text: p.sources[0] }),
-        signal: AbortSignal.timeout(19000),
-      });
-      if (!response.ok) throw Error();
-      const result = await response.json();
+      const result = !ai
+        ? { items: await localReview(p.sources[0]) }
+        : await (async () => {
+            const response = await fetch("/api/suggest", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-BriefReady": "opt-in",
+              },
+              body: JSON.stringify({ text: p.sources[0] }),
+              signal: AbortSignal.timeout(19000),
+            });
+            if (!response.ok) throw Error();
+            return response.json();
+          })();
       const eligible = result.items.filter(
         (x: { field: Field; quote: string }) =>
           labels.includes(x.field) &&
@@ -208,15 +249,30 @@ export default function Home() {
           : "No additional matching quotes found.",
       );
     } catch {
-      setStatusText("Provider unavailable. Your local review is unchanged.");
+      setStatusText(
+        "Second review unavailable. Your local review is unchanged.",
+      );
     }
   }
   const [example, setExample] = useState(-1);
   useEffect(() => {
     try {
+      if (window.location.hash.startsWith("#respond=")) {
+        setClient(decode(window.location.hash));
+        return;
+      }
+      if (!ai) void readyAI().then(enableDeviceAI);
       const val = localStorage.getItem(key);
       if (val) {
-        setP(schema.parse(JSON.parse(val)));
+        setP(
+          readDraft(
+            JSON.stringify({
+              app: "BriefReady",
+              version: 3,
+              review: JSON.parse(val),
+            }),
+          ),
+        );
         setRemember(true);
       }
     } catch {
@@ -224,6 +280,19 @@ export default function Home() {
     }
     setReady(true);
   }, []);
+  useEffect(() => {
+    const change = (e: HashChangeEvent) => {
+      if (window.location.hash.startsWith("#respond=")) {
+        setModal(null);
+        setClient(decode(window.location.hash));
+      } else if (new URL(e.oldURL).hash.startsWith("#respond=")) {
+        if (!ready) window.location.reload();
+        else setClient(undefined);
+      }
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, [ready]);
   useEffect(() => {
     if (ready)
       try {
@@ -244,6 +313,7 @@ export default function Home() {
   }, [toast]);
   useEffect(() => {
     if (modal) {
+      if (dialog.current) dialog.current.scrollTop = 0;
       dialog.current?.showModal();
     } else dialog.current?.close();
   }, [modal]);
@@ -268,7 +338,11 @@ export default function Home() {
   const choices = direct ? [direct] : pairs;
   const preview = useMemo(
     () =>
-      p && modal === "Review changes" && temp.trim() && p.sources.length < 12
+      p &&
+      modal === "Review changes" &&
+      temp.trim() &&
+      p.sources.length < 12 &&
+      !wrongList(temp, p.sent, p.sentKey)
         ? previewReply(
             p,
             temp,
@@ -293,13 +367,13 @@ export default function Home() {
   } = questionSet(p || start("Draft"), items, more);
   function copyQuestions(markdown = false) {
     if (!p || !selected.length) return;
-    set({ sent: selected });
+    set({ sent: selected, sentKey: "" });
     copy(markdown ? numbered : outgoing);
   }
   function saveDraft() {
     if (!p) return;
     download(
-      new Blob([JSON.stringify({ app: "BriefReady", version: 2, review: p })], {
+      new Blob([JSON.stringify({ app: "BriefReady", version: 3, review: p })], {
         type: "application/json",
       }),
       "BriefReady-" +
@@ -327,7 +401,7 @@ export default function Home() {
     setLinkField(f);
     setReplyQuestion(question);
   }
-  const sample = examples.find((e) => e.text === p?.sources[0]);
+  const sample = samples.find((e) => e.text === p?.sources[0]);
   const set = (props: Partial<Project>) => {
     if (p) setP({ ...p, ...props });
   };
@@ -493,6 +567,16 @@ export default function Home() {
     p?.sources[src]?.slice(exactOffset, exactOffset + temp.length) === temp
       ? exactOffset
       : (p?.sources[src]?.indexOf(temp) ?? -1);
+  if (client !== undefined)
+    return <Client key={window.location.hash} data={client} />;
+  const goChanges = () => {
+    setModal(null);
+    setTab("Review");
+    setFilter("Unclear");
+    requestAnimationFrame(() =>
+      document.querySelector(".result")?.scrollIntoView(),
+    );
+  };
   return (
     <>
       <input
@@ -557,7 +641,7 @@ export default function Home() {
             back.
           </p>
           <section className="composer">
-            <div className="row between">
+            <div className="row between composerTop">
               <label htmlFor="request">
                 <MessageSquareText />
                 Client request
@@ -575,6 +659,15 @@ export default function Home() {
                     Clear
                   </button>
                 )}
+                <button
+                  className="small"
+                  onClick={() => open("Import file")}
+                  aria-label="Import file"
+                  title="Import a screenshot, PDF, Word or text file"
+                >
+                  <Upload />
+                  <span>Import</span>
+                </button>
                 <button className="small" onClick={paste}>
                   <Clipboard />
                   Paste
@@ -622,8 +715,14 @@ export default function Home() {
           </section>
           <div className="samples">
             <span>Try an example</span>
-            {examples.map((ex, i) => {
-              const Icon = [Globe2, Shapes, Smartphone, MessageSquareText][i];
+            {samples.map((ex, i) => {
+              const Icon = [
+                Globe2,
+                Shapes,
+                Smartphone,
+                MessageSquareText,
+                LockKeyhole,
+              ][i];
               return (
                 <button
                   key={ex.name}
@@ -673,6 +772,7 @@ export default function Home() {
               </button>
             </div>
           </div>
+          <ScopeStrip p={p} items={items} show={open} />
           <div className="split">
             <aside className="sheet source">
               <div className="row between bar">
@@ -682,10 +782,16 @@ export default function Home() {
                 </h2>
                 <button
                   className="quiet"
+                  disabled={!!p.versions.length}
+                  title={
+                    p.versions.length
+                      ? "Original locked. Add a reply to change the draft."
+                      : "Edit original"
+                  }
                   onClick={() => open("Edit original", p.sources[0])}
                 >
                   <PenLine />
-                  Edit
+                  {p.versions.length ? "Locked" : "Edit"}
                 </button>
               </div>
               <div className="sourcebody">
@@ -710,7 +816,7 @@ export default function Home() {
                   Add reply
                 </button>
               </div>
-              {ai && (
+              {(ai || deviceAI) && (
                 <button
                   className="small undo"
                   onClick={() => {
@@ -719,7 +825,9 @@ export default function Home() {
                     open("Second review");
                   }}
                 >
-                  Check for missed details with Groq
+                  {ai
+                    ? "Check for missed details with Groq"
+                    : "Check with on-device AI"}
                 </button>
               )}
               {undo && (
@@ -766,6 +874,12 @@ export default function Home() {
                     <div className="notice">
                       <Info />
                       New work stays off your checklist until you include it.{" "}
+                      <button
+                        className="small"
+                        onClick={() => open("Quote separately")}
+                      >
+                        Estimate cost
+                      </button>
                       {filter !== "Unclear" && (
                         <button
                           className="small"
@@ -1064,7 +1178,15 @@ export default function Home() {
                       <Download />
                       Save .md
                     </button>
-                    <button onClick={() => window.print()}>
+                    <button onClick={() => open("Client link")}>
+                      <Link2 />
+                      Client link
+                    </button>
+                    <button
+                      onClick={() =>
+                        print("Project brief", textBrief(p, items, false))
+                      }
+                    >
                       <Printer />
                       Print / PDF
                     </button>
@@ -1195,6 +1317,13 @@ export default function Home() {
                     Choose what to ask. Copy the list, then paste numbered
                     replies to match answers to these questions.
                   </p>
+                  <button
+                    className="quiet createLink"
+                    onClick={() => open("Client link")}
+                  >
+                    <Link2 />
+                    Create client link
+                  </button>
                   <div className="tones">
                     {tones.map((t) => (
                       <button
@@ -1295,15 +1424,22 @@ export default function Home() {
               )}
             </section>
           </div>
-          <pre className="print">{textBrief(p, items, false)}</pre>
+          <PrintSheet
+            title={paper?.title || "Project brief"}
+            body={paper?.body ?? textBrief(p, items, false)}
+          />
         </main>
       )}
       <dialog
         ref={dialog}
         aria-label={modal || "Options"}
-        onCancel={() => setModal(null)}
+        onCancel={(event) => {
+          event.preventDefault();
+          setModal(modal === "Import reply" ? "Add client reply" : null);
+        }}
         onClick={(e) => {
-          if (e.target === dialog.current) setModal(null);
+          if (e.target === dialog.current)
+            setModal(modal === "Import reply" ? "Add client reply" : null);
         }}
       >
         <div className="dialogbody">
@@ -1312,24 +1448,94 @@ export default function Home() {
             <button
               className="icon"
               aria-label="Close"
-              onClick={() => setModal(null)}
+              onClick={() =>
+                setModal(modal === "Import reply" ? "Add client reply" : null)
+              }
             >
               <X />
             </button>
           </div>
-          {modal === "Second review" && p && ai && (
+          {p && modal === "Project readiness" && (
+            <Readiness
+              p={p}
+              edit={set}
+              go={() => {
+                setModal(null);
+                setTab("Questions");
+                requestAnimationFrame(() =>
+                  document.querySelector(".result")?.scrollIntoView(),
+                );
+              }}
+            />
+          )}
+          {p && modal === "Scope Lock" && (
+            <History
+              p={p}
+              items={items}
+              show={open}
+              save={saveDraft}
+              review={goChanges}
+              reply={() => open("Add client reply")}
+              lock={(v) => {
+                setP(v);
+                setUndo(null);
+                setModal(null);
+                setToast(
+                  "Scope v" +
+                    v.versions.length +
+                    " locked. Save your review to keep it.",
+                );
+              }}
+            />
+          )}
+          {p && modal === "Quote separately" && (
+            <Estimate
+              p={p}
+              edit={set}
+              items={items}
+              show={open}
+              print={(s) => print("Change estimate", s)}
+            />
+          )}
+          {p && modal === "Client link" && (
+            <Share
+              selection={selected}
+              items={items}
+              onShare={(sentKey) => set({ sent: selected, sentKey })}
+            />
+          )}
+          {(modal === "Import file" || modal === "Import reply") && (
+            <ImportText
+              available={
+                LIMIT -
+                ((modal === "Import file" ? input : temp).length || -1) -
+                1
+              }
+              useText={(s) => {
+                if (modal === "Import file") {
+                  setInput(input ? input + "\n" + s : s);
+                  setExample(-1);
+                  setModal(null);
+                } else {
+                  setTemp(temp ? temp + "\n" + s : s);
+                  setModal("Add client reply");
+                }
+              }}
+            />
+          )}
+          {modal === "Second review" && p && (ai || deviceAI) && (
             <>
               <p>
-                Send the original request to this server and Groq for a second
-                review? Only proceed with permission. Remove private information
-                first. Replies and edits stay local.
+                {ai
+                  ? "Send the original request to this server and Groq for a second review? Only proceed with permission. Remove private information first. Replies and edits stay local."
+                  : "Use the language model already available in this browser to check the original request. Only exact quotes are shown. Check their meaning before adding them."}
               </p>
               <button
                 className="primary compact"
                 disabled={statusText === "Checking…"}
                 onClick={consult}
               >
-                Send request to Groq
+                {ai ? "Send request to Groq" : "Run on device"}
               </button>
               <p role="status">{statusText}</p>
               {candidates.map((x, i) => (
@@ -1367,7 +1573,14 @@ export default function Home() {
                 linking the exact words. A new feature can wait outside the
                 checklist while you agree on cost.
               </p>
-              <h3>4. Share the brief</h3>
+              <h3>4. Protect your scope</h3>
+              <p>
+                Use Lock scope after checking the client’s words. Compare later
+                replies with that version, estimate extra work separately and
+                decide what to include. Try the Scope change sample and its
+                sample reply.
+              </p>
+              <h3>5. Share the brief</h3>
               <p>
                 Use Client recap in Brief to share client wording without your
                 private edits. Save a review file to continue later. Open it
@@ -1378,7 +1591,10 @@ export default function Home() {
           {modal === "Privacy & storage" && (
             <>
               <p>
-                English pattern matching runs on this device.{" "}
+                English and limited Hinglish rules run on this device. Import
+                reads files locally. Client links contain the selected questions
+                and any statements you include. Anyone with the link can read
+                them.{" "}
                 {ai
                   ? "Only an optional second review sends the original request to the server and Groq."
                   : "The app sends no client messages to a server or AI provider."}{" "}
@@ -1447,6 +1663,14 @@ export default function Home() {
               >
                 <Copy />
                 Copy recap
+              </button>
+              <button
+                className="small lower"
+                disabled={!temp.trim()}
+                onClick={() => print("Client recap", temp)}
+              >
+                <Printer />
+                Print / PDF
               </button>
             </>
           )}
@@ -1520,6 +1744,24 @@ export default function Home() {
                     ? "Select the text below and copy it with your keyboard."
                     : "Paste the client’s exact wording. Check the proposed changes before adding them."}
               </p>
+              {modal === "Add client reply" && (
+                <button
+                  className="quiet"
+                  onClick={() => setModal("Import reply")}
+                >
+                  <Upload />
+                  Import reply
+                </button>
+              )}
+              {modal === "Add client reply" &&
+                p &&
+                wrongList(temp, p.sent, p.sentKey) && (
+                  <p role="alert">
+                    This response belongs to a different question list. Open the
+                    matching review or use Add answer for each individual
+                    response.
+                  </p>
+                )}
               {modal === "Add client reply" && replyQuestion && (
                 <div className="notice">{replyQuestion}</div>
               )}
@@ -1606,7 +1848,13 @@ export default function Home() {
                 {modal !== "Copy text" && (
                   <button
                     className="primary compact"
-                    disabled={!temp.trim() || !!p?.sources.includes(temp)}
+                    disabled={
+                      !temp.trim() ||
+                      !!p?.sources.includes(temp) ||
+                      (modal === "Add client reply" &&
+                        !!p &&
+                        wrongList(temp, p.sent, p.sentKey))
+                    }
                     onClick={() =>
                       modal === "Edit original"
                         ? review(temp)

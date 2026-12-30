@@ -215,10 +215,20 @@ export function recap(p: Project, items: Finding[]) {
 }
 export function readDraft(data: string) {
   const raw = JSON.parse(data);
-  if (raw?.version !== 2 || raw?.app !== "BriefReady") throw Error();
+  if (![2, 3].includes(raw?.version) || raw?.app !== "BriefReady")
+    throw Error();
   const p = schema.parse(raw.review);
   for (const m of p.manual)
     if (p.sources[m.src]?.slice(m.start, m.start + m.quote.length) !== m.quote)
       throw Error();
+  for (const v of p.versions) {
+    if (v.messages > p.sources.length) throw Error();
+    for (const r of v.rows)
+      if (
+        r.src >= v.messages ||
+        p.sources[r.src]?.slice(r.start, r.start + r.quote.length) !== r.quote
+      )
+        throw Error();
+  }
   return p;
 }

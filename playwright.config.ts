@@ -4,6 +4,9 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   use: {
     baseURL: process.env.TEST_URL || "http://127.0.0.1:3000",
+    launchOptions: {
+      executablePath: process.env.TEST_BROWSER_PATH || undefined,
+    },
     permissions: ["clipboard-read", "clipboard-write"],
   },
   projects: [
