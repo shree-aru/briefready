@@ -627,7 +627,7 @@ export default function Home() {
         </div>
       </header>
       {!p ? (
-        <main className="home">
+        <main className="home" data-sampled={example >= 0 || undefined}>
           <div className="hero">
             <Bubbles />
             <h1>
@@ -640,7 +640,7 @@ export default function Home() {
               </span>
               .
             </h1>
-            <Marker />
+            <Marker key={example} />
           </div>
           <p className="subtitle">
             Spot vague language, find missing details, and get questions to send
@@ -732,6 +732,7 @@ export default function Home() {
               return (
                 <button
                   key={ex.name}
+                  aria-pressed={example === i}
                   className={"chip chip" + i + (example === i ? " picked" : "")}
                   onClick={() => {
                     setInput(ex.text);
@@ -869,7 +870,7 @@ export default function Home() {
                 })}
               </div>
               {tab === "Review" && (
-                <div className="pane">
+                <div key={tab} className="pane">
                   {skipped > 0 && (
                     <div className="notice">
                       {skipped} instruction-like passage(s) skipped. Review the
@@ -1155,7 +1156,7 @@ export default function Home() {
                 </div>
               )}
               {tab === "Brief" && (
-                <div className="pane">
+                <div key={tab} className="pane">
                   <div className="row between wrap">
                     <h2>Editable brief</h2>
                     <button
@@ -1312,7 +1313,7 @@ export default function Home() {
                 </div>
               )}
               {tab === "Questions" && (
-                <div className="pane">
+                <div key={tab} className="pane">
                   <div className="row between wrap">
                     <h2>Client questions</h2>
                     <button
@@ -1335,7 +1336,7 @@ export default function Home() {
                     <Link2 />
                     Create client link
                   </button>
-                  <div className="tones">
+                  <div className="tones" data-tone={tone}>
                     {tones.map((t) => (
                       <button
                         key={t}
@@ -2087,7 +2088,7 @@ export default function Home() {
         </div>
       </dialog>
       {toast && (
-        <div role="status" className="toast">
+        <div key={toast} role="status" className="toast">
           {toast}
         </div>
       )}

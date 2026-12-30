@@ -56,7 +56,10 @@ export function ScopeStrip({ p, items, show }: Omit<Props, "edit">) {
           </button>
         )}
         <button className="lockButton" onClick={() => show("Scope Lock")}>
-          <LockKeyhole />
+          <LockKeyhole
+            key={p.versions.length}
+            className={p.versions.length ? "locked" : undefined}
+          />
           {p.versions.length ? "Scope v" + p.versions.length : "Lock scope"}
         </button>
       </div>

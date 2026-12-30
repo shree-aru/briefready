@@ -83,9 +83,11 @@ button {
   font-weight: 570;
   line-height: 1.35;
   transition:
-    background 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms,
+    box-shadow 150ms,
+    transform 210ms cubic-bezier(0.2, 1.55, 0.4, 1);
   justify-content: center;
 }
 button:disabled {
@@ -98,9 +100,6 @@ input:focus-visible,
 textarea:focus-visible {
   outline: 3px solid #7856b8;
   outline-offset: 3px;
-}
-button:active:not(:disabled) {
-  transform: translateY(1px);
 }
 button svg,
 label svg,
@@ -188,7 +187,6 @@ header {
 .primary:hover:not(:disabled) {
   background: #303136;
   box-shadow: 0 3px 0 #a3c952;
-  transform: translateY(-1px);
 }
 .primary.compact {
   padding: 11px 16px;
@@ -1248,10 +1246,6 @@ select {
 .estimateButton {
   background: var(--orange);
 }
-.lockButton:hover,
-.estimateButton:hover {
-  transform: translateY(-1px);
-}
 .chip4 svg {
   background: var(--lime);
 }
@@ -1572,5 +1566,155 @@ textarea.linkValue {
   .paperPrint p {
     break-inside: avoid;
     margin: 5pt 0;
+  }
+}
+
+/* Motion stays on the controls and the new content, never the page layout. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    button:is(
+        .primary,
+        .small,
+        .chip,
+        .lockButton,
+        .estimateButton
+      ):enabled:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  button:enabled:active:not(.evidence) {
+    transform: translateY(1px) scale(0.97);
+    box-shadow: none;
+    transition-duration: 60ms;
+    transition-timing-function: ease-out;
+  }
+
+  .home[data-sampled] .marker {
+    animation: marker-nod 380ms ease-out;
+    transform-origin: 30% 85%;
+  }
+  .chip.picked svg,
+  .filters .selected b,
+  .task input:checked,
+  .lockButton .locked {
+    animation: stamp-in 310ms ease-out;
+  }
+
+  .workspace .swash,
+  .clientForm .swash {
+    animation: draw-ink 350ms ease-out;
+    transform-origin: left center;
+  }
+  .sourcebody mark:not(.focus) {
+    background-repeat: no-repeat;
+    animation: highlight-quote 360ms ease-out;
+  }
+  .tabs button {
+    position: relative;
+  }
+  .tabs button[aria-pressed="true"] {
+    border-bottom-color: transparent;
+  }
+  .tabs button::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -3px;
+    height: 3px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transition: transform 165ms ease-out;
+  }
+  .tabs button[aria-pressed="true"]::after {
+    transform: scaleX(1);
+    transition-duration: 240ms;
+  }
+  /* Slide a single paper tab under the three equal-width tone choices. */
+  .tones {
+    position: relative;
+    isolation: isolate;
+  }
+  .tones::before {
+    content: "";
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 12px) / 3);
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 1px 4px #19191c19;
+    z-index: -1;
+    transition: transform 230ms cubic-bezier(0.2, 0.85, 0.25, 1.1);
+  }
+  .tones[data-tone="Formal"]::before {
+    transform: translateX(calc(100% + 2px));
+  }
+  .tones[data-tone="Brief"]::before {
+    transform: translateX(calc(200% + 4px));
+  }
+  .tones [aria-pressed="true"] {
+    background: transparent;
+    box-shadow: none;
+  }
+  .pane,
+  .quoteTotal,
+  .estimateButton,
+  .toast {
+    animation: paper-in 200ms ease-out;
+  }
+  dialog[open] {
+    animation: open-sheet 210ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  dialog[open]::backdrop {
+    animation: dim-paper 160ms ease-out;
+  }
+
+  @keyframes marker-nod {
+    36% {
+      transform: translate(-3px, 4px) rotate(-4deg);
+    }
+    68% {
+      transform: translateY(-2px) rotate(13deg);
+    }
+  }
+  @keyframes stamp-in {
+    0% {
+      transform: rotate(-9deg) scale(0.78);
+    }
+    52% {
+      transform: rotate(4deg) scale(1.16);
+    }
+    78% {
+      transform: rotate(-2deg) scale(0.97);
+    }
+  }
+  @keyframes draw-ink {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes highlight-quote {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+  @keyframes paper-in {
+    from {
+      opacity: 0.2;
+      translate: 0 7px;
+    }
+  }
+  @keyframes open-sheet {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.975);
+    }
+  }
+  @keyframes dim-paper {
+    from {
+      opacity: 0;
+    }
   }
 }
