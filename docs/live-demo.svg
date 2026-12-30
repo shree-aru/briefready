@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="56" viewBox="0 0 276 56" role="img" aria-labelledby="title">
+  <title id="title">Open live demo on GitHub Pages</title>
+  <rect x="3" y="4" width="272" height="51" rx="13" fill="#16161D"/>
+  <rect x="1" y="1" width="272" height="51" rx="13" stroke="#16161D" stroke-width="2" fill="#C8F560"/>
+  <g transform="translate(13 10) scale(.73) rotate(-7 23 23)">
+    <path d="M4 12Q4 5 12 5H34Q42 5 42 13V29Q42 36 34 36H22L11 43L12 36Q4 36 4 28Z" fill="#16161D"/>
+    <path d="M12 14h9v9l-6 5h-3l4-6h-4zm13 0h9v9l-6 5h-3l4-6h-4z" fill="#C8F560"/>
+  </g>
+  <text x="134" y="34" fill="#16161D" font-size="21" font-family="Arial,Helvetica,sans-serif" font-weight="700" text-anchor="middle">Open live demo</text>
+  <path d="M233 34l15-15m-14 0h14v14" stroke="#16161D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

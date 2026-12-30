@@ -1,6 +1,10 @@
 # BriefReady
 
-[**Open BriefReady**](https://shree-aru.github.io/briefready/) · [Try the example](#try-a-real-scoping-decision) · [Development](#development) · [Privacy](#privacy-and-limits)
+[![Open live demo on GitHub Pages](docs/live-demo.svg)](https://shree-aru.github.io/briefready/)
+
+**GitHub Pages** · [https://shree-aru.github.io/briefready/](https://shree-aru.github.io/briefready/)
+
+[Try the example](#try-a-real-scoping-decision) · [Development](#development) · [Privacy](#privacy-and-limits)
 
 **If they didn’t say it, we won’t assume it.**
 
