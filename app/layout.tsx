@@ -1,8 +1,8 @@
 import "./styles.css";
 export const metadata = {
-  title: "BriefReady — Project brief review",
+  title: "BriefReady — Client briefs and scope changes",
   description:
-    "Check what a client confirmed, flag open questions and prepare an editable scope.",
+    "Turn client messages into a quote-linked brief. Lock the scope, review replies and estimate extra work in your browser.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,10 +1,10 @@
-# BriefReady
+# BriefReady 3.0
 
 [![Open live demo on GitHub Pages](docs/live-demo.svg)](https://shree-aru.github.io/briefready/)
 
 **GitHub Pages** · [https://shree-aru.github.io/briefready/](https://shree-aru.github.io/briefready/)
 
-[Try Scope Lock](#try-scope-lock) · [Review a vague request](#try-a-real-scoping-decision) · [Development](#development) · [Privacy](#privacy-and-limits)
+[**Open the Scope Change demo ↗**](https://shree-aru.github.io/briefready/?sample=scope-change) · [Walkthrough](#try-scope-lock) · [Development](#development) · [Privacy](#privacy-and-limits)
 
 **If they didn’t say it, we won’t assume it.**
 
@@ -18,7 +18,7 @@ Built by **CypherSquad**. The GitHub Pages app runs in your browser without an a
 
 A client agreed to a ₹25,000 website. Then a message arrives asking for a payment gateway, login and an admin dashboard. How much extra work does that add?
 
-1. Open **[BriefReady on GitHub Pages](https://shree-aru.github.io/briefready/)**. Choose **Scope change** and **Review request**.
+1. Open the [pre-filled example](https://shree-aru.github.io/briefready/?sample=scope-change) and choose **Review request**. If you have a saved review, it opens first. Use a private window to try the demo separately.
 2. Click **Lock scope**. Read the client statements, check the box and choose **Lock version 1**.
 3. Choose **Add reply → Try sample reply → Review changes → Merge reply**. Open **Scope v1** to compare, or go straight to **Quote separately**.
 4. Try ₹500 per hour and enter 6, 8 and 12 hours. The estimate comes to **26 hours · ₹13,000 extra**. These are example inputs. Use your own hours and rate for real work.
@@ -133,7 +133,7 @@ The [deployment workflow](.github/workflows/pages.yml) runs on pushes to `main` 
 
 ### Testing
 
-Check [the latest GitHub Actions run](https://github.com/shree-aru/briefready/actions/workflows/pages.yml) for current results. Vitest covers synthetic requests, exact quotes, conflicts, scope history, cost calculations, sharing and mocked model responses. Playwright exercises the static build, including the client form, PDF and Word import, and screenshot OCR. Phone tests use a narrow Chrome viewport. These checks do not measure accuracy on real client projects.
+Read the [v3 unit test report](docs/test-run.txt) or check [the latest GitHub Actions run](https://github.com/shree-aru/briefready/actions/workflows/pages.yml) for current results. Vitest covers synthetic requests, exact quotes, conflicts, scope history, cost calculations, sharing and mocked model responses. Playwright exercises the static build, including the client form, PDF and Word import, and screenshot OCR. Phone tests use a narrow Chrome viewport. These checks do not measure accuracy on real client projects.
 
 For desktop and mobile browser tests, start `npm run local` and run the following in a second terminal.
 

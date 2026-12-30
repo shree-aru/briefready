@@ -274,6 +274,12 @@ export default function Home() {
           ),
         );
         setRemember(true);
+      } else if (
+        new URLSearchParams(window.location.search).get("sample") ===
+        "scope-change"
+      ) {
+        setInput(changeExample.text);
+        setExample(samples.indexOf(changeExample));
       }
     } catch {
       setToast("Saved draft unavailable. You can start a new review.");
@@ -1562,36 +1568,40 @@ export default function Home() {
           )}
           {modal === "How it works" && (
             <>
-              <h3>1. Paste the client’s own words</h3>
+              <h3>1. Paste a message or import a file</h3>
               <p>
-                Use one English request. Local rules look for deliverables,
-                dates, constraints and responsibilities.
+                Import a screenshot, PDF, Word document or text file. Check the
+                extracted text before you use it, especially dates and amounts.
+                The review understands English and some common Hinglish phrases.
               </p>
-              <h3>2. Check each highlight</h3>
+              <h3>2. Check the client’s words</h3>
               <p>
-                Click a finding to see its source. Flag an incorrect match as
-                unclear, or capture a missed quote directly from the message.
+                Click a finding to highlight its source. Flag a mistake or use
+                Capture a quote to add a missed detail. Click the readiness
+                percentage to see which decisions still need answers.
               </p>
               <h3>3. Ask, then merge</h3>
               <p>
-                Tick questions, copy them and ask for numbered replies. Use Add
-                answer for a single question. Review suggested matches before
-                linking the exact words. A new feature can wait outside the
-                checklist while you agree on cost.
+                In Questions, copy the questions or create a client link. Anyone
+                with the link can read what you include. Ask the client to copy
+                their response back into your chat. Paste it into Add reply and
+                check the matches before merging.
               </p>
-              <h3>4. Protect your scope</h3>
+              <h3>4. Keep extra work separate</h3>
               <p>
-                Use Lock scope after checking the client’s words. Compare later
-                replies with that version, estimate extra work separately and
-                decide what to include. Try the Scope change sample and its
-                sample reply.
+                Try the Scope change sample. Choose Lock scope, check the
+                statements and lock version 1. Under Add reply, try the sample
+                reply, review the changes and merge it. Choose Quote separately
+                to price the new work using your own hours and rate.
               </p>
-              <h3>5. Share the brief</h3>
+              <h3>5. Share or save</h3>
               <p>
-                Use Client recap in Brief to share client wording without your
-                private edits. Save a review file to continue later. Open it
-                from the shield in the top bar.
+                Share a Client recap from Brief to leave out private edits. Open
+                a locked version to print it or save it as a PDF. Use Save
+                review to keep an editable copy. Reopen it from the shield in
+                the top bar.
               </p>
+              <small>BriefReady 3.0 · CypherSquad</small>
             </>
           )}
           {modal === "Privacy & storage" && (

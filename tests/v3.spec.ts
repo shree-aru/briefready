@@ -158,16 +158,29 @@ test("saved review restores its locked statements and print option", async ({
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(chunk);
   await page.reload({ waitUntil: "networkidle" });
-  await page
-    .locator('input[aria-label="Open review file"]')
-    .setInputFiles({
-      name: file.suggestedFilename(),
-      mimeType: "application/json",
-      buffer: Buffer.concat(chunks),
-    });
+  await page.locator('input[aria-label="Open review file"]').setInputFiles({
+    name: file.suggestedFilename(),
+    mimeType: "application/json",
+    buffer: Buffer.concat(chunks),
+  });
   await button(page, "Open review").click();
   await button(page, "Scope v1").click();
   await expect(dialog.getByRole("button", { name: /Print v1/ })).toBeVisible();
   await dialog.getByText("View locked statements").click();
   await expect(dialog).toContainText("₹25,000");
+});
+
+test("README demo preloads the sample and respects remembered work", async ({
+  page,
+}) => {
+  await page.goto("./?sample=scope-change", { waitUntil: "networkidle" });
+  await expect(page.locator("#request")).toHaveValue(/₹25,000/);
+  await button(page, "Vague request").click();
+  await button(page, "Review request").click();
+  await button(page, "Privacy and storage").click();
+  await page.getByRole("checkbox", { name: /Remember this review/ }).check();
+  await button(page, "Close").click();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("button", { name: /Confirmed 1/ })).toBeVisible();
+  await expect(page.getByRole("complementary")).toContainText("quickly");
 });
