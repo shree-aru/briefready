@@ -1,7 +1,7 @@
+import { tailored } from "./insights";
 import {
   analyze,
   fields,
-  questions,
   schema,
   task,
   tentative,
@@ -12,7 +12,7 @@ import {
 } from "./review";
 import { calendarKey } from "./values";
 export function questionSet(p: Project, items: Finding[], more = false) {
-  const all = questions(items, p.tone);
+  const all = tailored(p, items);
   const visible = more ? all : all.slice(0, 7);
   const selected = visible
     .filter((q) => !p.muted[q.id] && (p.custom[q.id] ?? q.text).trim())
@@ -52,6 +52,7 @@ export type Pair = {
   start: number;
   field: Field;
   number: number;
+  topic?: string;
 };
 export function pairAnswers(p: Project, reply: string): Pair[] {
   const pairs: Pair[] = [];
@@ -66,6 +67,7 @@ export function pairAnswers(p: Project, reply: string): Pair[] {
     pairs.push({
       number,
       field: sent.field,
+      ...(sent.id.startsWith("guide:") ? { topic: sent.id } : {}),
       text: sent.text,
       quote,
       start: match.index! + match[0].length - match[2].trimStart().length,
@@ -127,6 +129,7 @@ export function previewReply(p: Project, reply: string, links: Pair[] = []) {
       quote: link.quote,
       field: link.field,
       uncertain: false,
+      topic: link.topic,
     });
   }
   const evidence = analyze({ ...next, picks: {} }).items;
@@ -157,8 +160,8 @@ export function previewReply(p: Project, reply: string, links: Pair[] = []) {
       next.pending[x.id] = true;
   }
   const items = analyze(next).items;
-  const old = questions(before, p.tone),
-    fresh = questions(items, p.tone);
+  const old = tailored(p, before),
+    fresh = tailored(next, items);
   const same = (id: string) =>
     fresh.some(
       (q) => q.id === id && old.some((a) => a.id === id && a.text === q.text),
@@ -182,9 +185,9 @@ export function recap(p: Project, items: Finding[]) {
   const firm = items.filter((x) => x.status === "Confirmed");
   const exclusion = firm.filter((x) => x.field === "excluded");
   const pending = items.filter((x) => x.pending);
-  const open = questions(
+  const open = tailored(
+    p,
     items.filter((x) => !x.pending),
-    p.tone,
   );
   const group = (title: string, lines: string[]) =>
     lines.length
@@ -202,7 +205,7 @@ export function recap(p: Project, items: Finding[]) {
     ),
     group(
       "New requests to discuss before I include them",
-      pending.map((x) => x.quote),
+      pending.map((x) => x.swap?.sentence || x.quote),
     ),
     group(
       "Still to confirm",
@@ -215,7 +218,7 @@ export function recap(p: Project, items: Finding[]) {
 }
 export function readDraft(data: string) {
   const raw = JSON.parse(data);
-  if (![2, 3].includes(raw?.version) || raw?.app !== "BriefReady")
+  if (![2, 3, 4].includes(raw?.version) || raw?.app !== "BriefReady")
     throw Error();
   const p = schema.parse(raw.review);
   for (const m of p.manual)

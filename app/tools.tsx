@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
   LockKeyhole,
+  AlertTriangle,
+  MessagesSquare,
   Check,
   CircleHelp,
   ClipboardCopy,
@@ -26,9 +28,22 @@ type Props = {
   edit: (v: Partial<Project>) => void;
   show: (name: Panel) => void;
 };
-export function ScopeStrip({ p, items, show }: Omit<Props, "edit">) {
+export function ScopeStrip({
+  p,
+  items,
+  show,
+  riskCount,
+  urgent,
+  risk,
+  write,
+}: Omit<Props, "edit"> & {
+  riskCount: number;
+  urgent: boolean;
+  risk: () => void;
+  write: () => void;
+}) {
   const c = coverage(p);
-  const count = items.filter((x) => x.pending).length;
+  const count = items.filter((x) => x.pending && !x.swap?.removal).length;
   return (
     <div className="scopeStrip">
       <button className="meter" onClick={() => show("Project readiness")}>
@@ -45,7 +60,16 @@ export function ScopeStrip({ p, items, show }: Omit<Props, "edit">) {
         </span>
         <CircleHelp />
       </button>
-      <div className="row wrap">
+      <div className="row wrap scopeActions">
+        <button className="small riskButton" onClick={risk}>
+          <AlertTriangle />
+          Risks{" "}
+          <span className={urgent ? "Unclear" : "Missing"}>{riskCount}</span>
+        </button>
+        <button className="small" onClick={write}>
+          <MessagesSquare />
+          Draft reply
+        </button>
         {count > 0 && (
           <button
             className="estimateButton"
@@ -230,7 +254,7 @@ export function History({
             </p>
           )}
           <div className="row wrap lower">
-            {!!delta.pending.length && (
+            {delta.pending.some((x) => !x.swap?.removal) && (
               <button
                 className="estimateButton"
                 onClick={() => show("Quote separately")}
@@ -354,7 +378,7 @@ export function Estimate({
         </label>
       </div>
       {items
-        .filter((x) => x.pending)
+        .filter((x) => x.pending && !x.swap?.removal)
         .map((x) => (
           <label key={x.id} className="hours">
             <span>

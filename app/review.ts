@@ -1,3 +1,4 @@
+import { parseChange, type Swap } from "./changes";
 import { calendarKey, price, sameValue, pageList } from "./values";
 import { z } from "zod";
 export const LIMIT = 6000;
@@ -82,7 +83,20 @@ const version = z.object({
     .max(300),
 });
 const numeric = z.string().regex(/^\d{0,7}(?:\.\d{0,2})?$/);
+export const profiles = [
+  "Auto",
+  "Website",
+  "Brand design",
+  "Video",
+  "Mobile app",
+  "Social media",
+  "General",
+] as const;
+export type Profile = (typeof profiles)[number];
 export const schema = z.object({
+  profile: z.enum(profiles).default("Auto"),
+  clientName: z.string().max(100).default(""),
+  topics: z.array(z.string().max(70)).max(40).default([]),
   versions: z.array(version).max(12).default([]),
   rate: numeric.default(""),
   currency: z.enum(["INR", "USD", "EUR", "GBP", "AUD", "CAD"]).default("INR"),
@@ -105,6 +119,7 @@ export const schema = z.object({
         quote: z.string().min(1).max(500),
         field: z.enum(labels),
         uncertain: z.boolean(),
+        topic: z.string().max(70).optional(),
       }),
     )
     .max(100),
@@ -157,6 +172,7 @@ export type Finding = {
   why: string;
   conflict?: boolean;
   pending?: boolean;
+  swap?: Swap;
   manual?: boolean;
 };
 export function verified(
@@ -275,6 +291,48 @@ export function analyze(project: Project) {
       if (injection.test(raw)) {
         skipped++;
         continue;
+      }
+      if (src > 0) {
+        const change = parseChange(raw, src, found);
+        if (change) {
+          const message = raw.trim();
+          const offset = sentence.index! + raw.indexOf(message);
+          if (change.uncertain) {
+            add(src, offset, message, "other", "Check the proposed change");
+          } else {
+            const { swap, quote, field } = change;
+            const at = offset + message.lastIndexOf(quote);
+            const id = [src, at, quote.length, field, 0].join(".");
+            const accepted = project.pending[id] === false;
+            if (!project.dismissed[id]) {
+              const item: Finding = {
+                id,
+                src,
+                start: at,
+                quote,
+                field,
+                group: swap.removal ? "removed:" + id : key(field, quote),
+                swap,
+                manual: accepted,
+                status: accepted ? "Confirmed" : "Unclear",
+                pending: !accepted,
+                why: accepted
+                  ? ""
+                  : swap.removal
+                    ? "Proposed removal"
+                    : "Proposed replacement",
+              };
+              if (verified(sources, item)) {
+                if (accepted) {
+                  const index = found.findIndex((y) => y.id === swap.previous);
+                  if (index >= 0) found.splice(index, 1);
+                }
+                found.push(item);
+              }
+            }
+          }
+          continue;
+        }
       }
       const namedPages = pageList(raw);
       if (namedPages)
@@ -452,12 +510,12 @@ export function analyze(project: Project) {
               src > 0 &&
               (f === "features" || f === "deliverable") &&
               !why &&
-              /^(?:can|could|would) you (?:please )?(?:also )?(?:add|include|build|implement)\b/i.test(
+              /^(?:can|could|would) (?:you|we) (?:please )?(?:also )?(?:add|include|build|implement)\b/i.test(
                 raw.trim(),
               ) &&
               !negative.test(raw) &&
               !deferred &&
-              !tentative.test(raw.trim().replace(/^could you /i, "")) &&
+              !tentative.test(raw.trim().replace(/^could (?:you|we) /i, "")) &&
               !/\b(if|instead|unless|either)\b/i.test(raw)
             ) {
               emit(f, word, m.index!, "Proposed addition");
@@ -657,7 +715,32 @@ export function analyze(project: Project) {
           } else emit(f, clause, 0, reason);
         }
         if (
+          src > 0 &&
           !recognized &&
+          !neg &&
+          !deferred &&
+          !tentative.test(clause.replace(/^could (you|we) /i, ""))
+        ) {
+          const extra = clause.match(
+            /^(?:(?:can|could|would) (?:we|you) )?(?:please )?(?:also )?(?:add|include|implement|build) (?:a |an |the )?([a-z][a-z0-9 -]{2,74})[?]?$/i,
+          );
+          if (
+            extra &&
+            !/\b(?:if|or|it|this|them|that|those|instead|unless|budget|cost|time|more|anything|something|date|later)\b/i.test(
+              extra[1],
+            )
+          ) {
+            emit(
+              "features",
+              extra[1],
+              clause.lastIndexOf(extra[1]),
+              "Proposed addition",
+            );
+          }
+        }
+        if (
+          !recognized &&
+          !/\bsame (?:price|budget)\b/i.test(clause) &&
           !found.some(
             (a) =>
               a.src === src &&
@@ -697,6 +780,7 @@ export function analyze(project: Project) {
     const x = found[i];
     if (
       !x.manual &&
+      !x.swap &&
       selected.some(
         (m) =>
           (m.src === x.src &&
@@ -774,7 +858,10 @@ export function analyze(project: Project) {
     else if (firm.length && name !== "style" && name !== "other")
       rows = rows.filter(
         (x) =>
-          !x.why || x.manual || x.src >= Math.max(...firm.map((a) => a.src)),
+          !x.why ||
+          x.manual ||
+          x.pending ||
+          x.src >= Math.max(...firm.map((a) => a.src)),
       );
     for (const x of rows)
       all.push(
@@ -981,6 +1068,14 @@ export function questions(items: Finding[], tone: Tone) {
           "Should this be included in the current scope?",
           "Could you confirm whether this falls within the current scope?",
         );
+    if (x.pending && x.swap)
+      ask = x.swap.removal
+        ? "Should we remove “" + x.swap.original + "” from the agreed work?"
+        : "Should “" +
+          x.quote +
+          "” replace “" +
+          x.swap.original +
+          "”? I’ll check timing and cost first.";
     list.push({
       id,
       field: f,

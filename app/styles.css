@@ -1718,3 +1718,282 @@ textarea.linkValue {
     }
   }
 }
+
+/* Project tools share the original paper surface and marker colours. */
+.scopeActions {
+  gap: 8px;
+}
+.scopeActions button {
+  min-height: 42px;
+}
+.riskButton span,
+.riskBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: var(--color);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.guide,
+.impact,
+.saveProject {
+  margin: 14px 0 18px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+.guide label {
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.guide select {
+  max-width: 65%;
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+  padding-right: 34px;
+  background-color: white;
+}
+.guide small,
+.impact small,
+.riskRow small,
+.projectItem small {
+  margin-top: 7px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.topicList {
+  margin-top: 11px;
+  gap: 6px;
+}
+.topic {
+  font-size: 13px;
+  font-weight: 520;
+  border-radius: 30px;
+  padding: 7px 10px;
+  gap: 5px;
+  border: 1px solid var(--border);
+  background: white;
+}
+.topic[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: var(--ink);
+}
+.topic svg,
+.riskBadge svg {
+  width: 15px;
+  height: 15px;
+}
+.topic:hover {
+  border-color: var(--ink);
+}
+.impact {
+  border-left: 4px solid var(--orange);
+  overflow-wrap: anywhere;
+}
+.impactItem {
+  padding: 11px 0;
+  margin-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 15px;
+}
+.impactItem mark {
+  padding: 1px 3px;
+}
+.riskRow {
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.riskRow .row {
+  flex-wrap: wrap;
+}
+.dialogbody .riskRow p {
+  font-size: 15px;
+  margin: 9px 0 11px;
+}
+.saveProject label,
+.writeFields label {
+  display: block;
+  min-width: 0;
+}
+.dialogbody .saveProject label {
+  margin: 0;
+}
+.saveProject .box,
+.writeFields .box,
+.writeFields select {
+  display: block;
+  margin: 6px 0 12px;
+  font-weight: 430;
+  background-color: white;
+  font-size: 16px;
+}
+.writeFields select {
+  padding-right: 36px;
+}
+.dialogbody textarea.writer {
+  height: clamp(180px, 29vh, 330px);
+  font-size: 16px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.projectItem button:first-child {
+  justify-content: flex-start;
+  align-items: start;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+}
+.projectItem svg {
+  margin-top: 2px;
+}
+.projectItem span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.projectItem .icon:hover {
+  background: #fff0e0;
+}
+.projectItem small {
+  margin-top: 2px;
+}
+.projectItem.change {
+  padding: 9px 0;
+}
+.swapActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.swapActions button {
+  font-size: 13px;
+}
+@media (max-width: 950px) {
+  .scopeStrip .meterText {
+    display: none;
+  }
+  .scopeStrip .scopeActions {
+    flex: 1;
+    justify-content: flex-end;
+    min-width: max-content;
+  }
+}
+@media (max-width: 830px) {
+  .scopeStrip .scopeActions {
+    flex-basis: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .scopeActions button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .scopeStrip .meterText {
+    display: inline;
+  }
+}
+@media (max-width: 650px) {
+  .actions .quiet:nth-child(2) span,
+  .actions button:last-child span {
+    display: none;
+  }
+  .actions .quiet:first-child span {
+    display: inline;
+  }
+  .actions .quiet {
+    padding: 6px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .scopeStrip .scopeActions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .scopeStrip .scopeActions:has(.estimateButton) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scopeActions button {
+    padding: 8px 4px;
+    gap: 5px;
+    min-width: 0;
+  }
+  .scopeActions button svg {
+    width: 15px;
+  }
+  .guide {
+    padding: 12px;
+  }
+  .guide select {
+    max-width: 62%;
+    font-size: 14px;
+  }
+  .guide label {
+    gap: 5px;
+  }
+  .dialogbody .writeFields label {
+    margin-top: 10px;
+  }
+  .dialogbody .saveProject {
+    padding: 12px;
+  }
+  .impact {
+    padding: 11px;
+  }
+  .swapActions {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 390px) {
+  .actions .quiet:first-child span,
+  .scopeActions:not(:has(.estimateButton)) button svg {
+    display: none;
+  }
+  .actions .quiet {
+    padding: 5px;
+  }
+  .scopeActions button {
+    font-size: 12px;
+  }
+  .scopeStrip .meterText {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .impact,
+  .guide,
+  .riskRow:first-of-type {
+    animation: paper-in 200ms ease-out;
+  }
+  .topic[aria-pressed="true"] svg {
+    animation: stamp-in 250ms ease-out;
+  }
+}
+.openProject {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+@media (max-width: 480px) {
+  .finding:has(.decision) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+  .finding .decision {
+    flex-direction: row;
+    padding-bottom: 12px;
+    gap: 10px;
+    align-items: center;
+  }
+}

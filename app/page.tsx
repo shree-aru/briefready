@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import {
+  FolderOpen,
   Clipboard,
   Upload,
   Link2,
@@ -72,6 +73,18 @@ import { ImportText } from "./input-tools";
 import { Client, Share } from "./client";
 import { decode, wrongList, type Packet } from "./sharing";
 import { localReview, readyAI } from "./local-ai";
+import { choiceLabel, implications } from "./changes";
+import { ProjectList } from "./projects-ui";
+import {
+  readShelf,
+  writeShelf,
+  empty,
+  saveEntry,
+  removeEntry,
+  type Shelf,
+} from "./projects";
+import { Guide, Writer, Impact, RiskReview, type Compose } from "./insight-ui";
+import { risks } from "./insights";
 const samples = [...examples, changeExample];
 const ai = process.env.NEXT_PUBLIC_OPTIONAL_AI === "1";
 const statuses = ["Confirmed", "Unclear", "Missing"] as const;
@@ -80,10 +93,13 @@ const symbols = {
   Unclear: CircleAlert,
   Missing: CircleDashed,
 };
-const key = "briefready.v1";
+
 type Tab = "Review" | "Brief" | "Questions";
 type Modal =
   | Panel
+  | "Recent projects"
+  | "Draft reply"
+  | "Project risks"
   | "Client link"
   | "Import file"
   | "Import reply"
@@ -178,7 +194,10 @@ export default function Home() {
   );
   const [input, setInput] = useState(""),
     [p, setP] = useState<Project | null>(null),
-    [remember, setRemember] = useState(false),
+    [shelf, setShelf] = useState<Shelf>(empty),
+    [saveError, storageError] = useState(false),
+    [compose, setCompose] = useState<Compose>({ intent: "Clarify scope" }),
+    [topic, setTopic] = useState<string | undefined>(undefined),
     [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("Review"),
     [active, setActive] = useState(""),
@@ -262,18 +281,11 @@ export default function Home() {
         return;
       }
       if (!ai) void readyAI().then(enableDeviceAI);
-      const val = localStorage.getItem(key);
-      if (val) {
-        setP(
-          readDraft(
-            JSON.stringify({
-              app: "BriefReady",
-              version: 3,
-              review: JSON.parse(val),
-            }),
-          ),
-        );
-        setRemember(true);
+      const history = readShelf();
+      setShelf(history);
+      const current = history.entries.find((e) => e.id === history.active);
+      if (current) {
+        setP(current.project);
       } else if (
         new URLSearchParams(window.location.search).get("sample") ===
         "scope-change"
@@ -299,18 +311,41 @@ export default function Home() {
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, [ready]);
+  const remember = !!shelf.active;
+  function commit(next: Shelf) {
+    try {
+      writeShelf(next, shelf);
+      setShelf(next);
+      storageError(false);
+      return true;
+    } catch {
+      storageError(true);
+      setToast("Couldn’t save locally. Download your review before leaving.");
+      return false;
+    }
+  }
   useEffect(() => {
-    if (ready)
-      try {
-        if (p && remember) localStorage.setItem(key, JSON.stringify(p));
-        else localStorage.removeItem(key);
-      } catch {
-        if (remember) {
-          setRemember(false);
-          setToast("Storage unavailable. Download a copy before closing.");
-        }
-      }
-  }, [ready, p, remember]);
+    if (
+      ready &&
+      p &&
+      shelf.active &&
+      shelf.entries.find((e) => e.id === shelf.active)?.project !== p
+    ) {
+      commit(saveEntry(shelf, shelf.active, p));
+    }
+  }, [ready, p, shelf]);
+  function detach(remove = false) {
+    return (
+      !remember ||
+      commit(
+        remove ? removeEntry(shelf, shelf.active) : { ...shelf, active: "" },
+      )
+    );
+  }
+  function write(c: Compose) {
+    setCompose(c);
+    open("Draft reply");
+  }
   useEffect(() => {
     if (toast) {
       const timer = setTimeout(() => setToast(""), 3500);
@@ -339,6 +374,7 @@ export default function Home() {
           start: temp.indexOf(temp.trim()),
           number: 0,
           text: replyQuestion,
+          topic,
         }
       : null;
   const choices = direct ? [direct] : pairs;
@@ -358,6 +394,7 @@ export default function Home() {
     [p, temp, modal, linked, linkField],
   );
   const changes = preview?.items || [];
+  const warnings = useMemo(() => (p ? risks(p, items) : []), [p, items]);
   const conflicts = items.filter((x) => x.conflict);
   const pending = items.filter((x) => x.pending);
   const tone = p?.tone || "Friendly",
@@ -379,7 +416,7 @@ export default function Home() {
   function saveDraft() {
     if (!p) return;
     download(
-      new Blob([JSON.stringify({ app: "BriefReady", version: 3, review: p })], {
+      new Blob([JSON.stringify({ app: "BriefReady", version: 4, review: p })], {
         type: "application/json",
       }),
       "BriefReady-" +
@@ -402,10 +439,11 @@ export default function Home() {
     }
     if (fileRef.current) fileRef.current.value = "";
   }
-  function askOne(f: Field, question: string) {
+  function askOne(f: Field, question: string, id?: string) {
     open("Add client reply");
     setLinkField(f);
     setReplyQuestion(question);
+    if (id?.startsWith("guide:")) setTopic(id);
   }
   const sample = samples.find((e) => e.text === p?.sources[0]);
   const set = (props: Partial<Project>) => {
@@ -416,6 +454,7 @@ export default function Home() {
     if (name === "Add client reply") {
       setLinked({});
       setLinkField(null);
+      setTopic(undefined);
       setReplyQuestion("");
     }
     setImportError("");
@@ -441,7 +480,13 @@ export default function Home() {
       setToast("Paste a request or choose an example first.");
       return;
     }
-    reset(start(s));
+    const next = start(s);
+    if (p && modal === "Edit original") {
+      next.clientName = p.clientName;
+      next.title = p.title;
+      next.profile = p.profile;
+    }
+    reset(next);
   }
   async function paste() {
     try {
@@ -601,6 +646,14 @@ export default function Home() {
           </div>
           <div className="actions">
             <button
+              className="quiet"
+              aria-label="Recent projects"
+              onClick={() => open("Recent projects")}
+            >
+              <FolderOpen />
+              <span>Projects</span>
+            </button>
+            <button
               aria-label="How it works"
               className="quiet"
               onClick={() => open("How it works")}
@@ -616,11 +669,13 @@ export default function Home() {
             >
               <ShieldCheck />
               <span>
-                {remember && p
-                  ? "Saved locally"
-                  : ai
-                    ? "Privacy"
-                    : "Local only"}
+                {saveError
+                  ? "Save failed"
+                  : remember && p
+                    ? "Saved locally"
+                    : ai
+                      ? "Privacy"
+                      : "Local only"}
               </span>
             </button>
           </div>
@@ -755,6 +810,9 @@ export default function Home() {
         </main>
       ) : (
         <main className="workspace">
+          {remember && p.title !== "Project brief" && (
+            <small className="openProject">{p.title}</small>
+          )}
           <div className="row between heading">
             <h1>
               Brief{" "}
@@ -779,7 +837,27 @@ export default function Home() {
               </button>
             </div>
           </div>
-          <ScopeStrip p={p} items={items} show={open} />
+          {saveError && (
+            <div className="notice">
+              Autosave failed. Download a review before leaving. Another tab may
+              have changed these projects or storage may be full.
+            </div>
+          )}
+          <ScopeStrip
+            p={p}
+            items={items}
+            show={open}
+            riskCount={warnings.length}
+            urgent={warnings.some((x) => x.level === "High")}
+            risk={() => open("Project risks")}
+            write={() =>
+              write({
+                intent: pending.some((x) => !x.swap?.removal)
+                  ? "Quote extra work"
+                  : "Clarify scope",
+              })
+            }
+          />
           <div className="split">
             <aside className="sheet source">
               <div className="row between bar">
@@ -880,13 +958,15 @@ export default function Home() {
                   {pending.length > 0 && (
                     <div className="notice">
                       <Info />
-                      New work stays off your checklist until you include it.{" "}
-                      <button
-                        className="small"
-                        onClick={() => open("Quote separately")}
-                      >
-                        Estimate cost
-                      </button>
+                      Proposed changes stay separate until you accept them.{" "}
+                      {pending.some((x) => !x.swap?.removal) && (
+                        <button
+                          className="small"
+                          onClick={() => open("Quote separately")}
+                        >
+                          Estimate cost
+                        </button>
+                      )}
                       {filter !== "Unclear" && (
                         <button
                           className="small"
@@ -1003,6 +1083,14 @@ export default function Home() {
                                   ? "“" + x.quote + "”"
                                   : fields[x.field][1]}
                               </span>
+                              {x.swap && (
+                                <small>
+                                  {x.swap.removal ? "Remove" : "Replace"} “
+                                  {x.swap.original}” ·{" "}
+                                  {sourceName(x.swap.originalSrc)}
+                                  {x.pending ? " · " + implications(x) : ""}
+                                </small>
+                              )}
                               {x.src >= 0 && (
                                 <small>
                                   <Quote />
@@ -1021,10 +1109,14 @@ export default function Home() {
                                       pending: { ...p.pending, [x.id]: false },
                                     });
                                     setFilter("All");
-                                    setToast("Included in the checklist.");
+                                    setToast(
+                                      x.swap
+                                        ? "Scope change accepted. Check the acceptance criteria."
+                                        : "Included in the checklist.",
+                                    );
                                   }}
                                 >
-                                  Include
+                                  {choiceLabel(x)}
                                 </button>
                                 <button
                                   className="quiet tiny"
@@ -1336,6 +1428,7 @@ export default function Home() {
                     <Link2 />
                     Create client link
                   </button>
+                  <Guide p={p} edit={set} />
                   <div className="tones" data-tone={tone}>
                     {tones.map((t) => (
                       <button
@@ -1379,7 +1472,7 @@ export default function Home() {
                             className="quiet tiny"
                             disabled={p.sources.length >= 12}
                             onClick={() =>
-                              askOne(r.field, custom[r.id] ?? r.text)
+                              askOne(r.field, custom[r.id] ?? r.text, r.id)
                             }
                           >
                             Add answer
@@ -1467,6 +1560,48 @@ export default function Home() {
               <X />
             </button>
           </div>
+          {modal === "Recent projects" && (
+            <ProjectList
+              p={p}
+              active={shelf.active}
+              shelf={shelf}
+              commit={commit}
+              dirty={!!input || (!!p && !remember) || saveError}
+              resume={(next, id) => {
+                if (id === shelf.active) {
+                  setP(next);
+                  setModal(null);
+                } else reset(next);
+                setToast("Project open · autosave on");
+              }}
+              download={download}
+              close={() => setModal(null)}
+              saveFile={saveDraft}
+            />
+          )}
+          {p && modal === "Project risks" && (
+            <RiskReview
+              p={p}
+              items={items}
+              write={write}
+              go={goChanges}
+              quote={() => open("Quote separately")}
+              show={(x) => {
+                goChanges();
+                reveal(x);
+              }}
+            />
+          )}
+          {p && modal === "Draft reply" && (
+            <Writer
+              p={p}
+              items={items}
+              initial={compose}
+              copy={copy}
+              print={(s) => print("Client message", s)}
+              quote={() => open("Quote separately")}
+            />
+          )}
           {p && modal === "Project readiness" && (
             <Readiness
               p={p}
@@ -1602,7 +1737,19 @@ export default function Home() {
                 review to keep an editable copy. Reopen it from the shield in
                 the top bar.
               </p>
-              <small>BriefReady 3.0 · CypherSquad</small>
+              <h3>6. Check risks and draft a reply</h3>
+              <p>
+                Open Risks for the reasons behind each flag. In Questions,
+                choose a project type and add relevant topics. Use Draft reply
+                to prepare a message, then edit it before sharing.
+              </p>
+              <h3>7. Resume a project</h3>
+              <p>
+                Projects lets you name a review, save it on this device and find
+                it by client or project. Back up all projects before clearing
+                browser data.
+              </p>
+              <small>BriefReady 4.0 · CypherSquad</small>
             </>
           )}
           {modal === "Privacy & storage" && (
@@ -1621,15 +1768,20 @@ export default function Home() {
                 <input
                   type="checkbox"
                   checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
+                  disabled={!p}
+                  onChange={(e) => {
+                    if (!p) return;
+                    if (e.target.checked) commit(saveEntry(shelf, "", p));
+                    else detach(true);
+                  }}
                 />
                 Remember this review on this device
               </label>
               <p>
-                When enabled, this browser keeps one unencrypted review,
-                including replies, brief edits and tasks. Question edits last
-                with your review. Avoid storage on shared devices. Turn off to
-                remove the saved copy.
+                When enabled, this project is saved locally with its messages,
+                estimates, client name and edits. Avoid shared devices. Turn off
+                to remove this saved copy. Use Projects to search and back up
+                multiple reviews.
               </p>
               <p>
                 Save separate projects as review files. They include the
@@ -1707,6 +1859,7 @@ export default function Home() {
                 <button
                   className="primary compact"
                   onClick={() => {
+                    if (!detach()) return;
                     reset(incoming);
                     setIncoming(null);
                   }}
@@ -1730,8 +1883,9 @@ export default function Home() {
           {(modal === "New request" || modal === "Clear draft") && (
             <>
               <p>
-                This will clear the current review, replies and edits on this
-                device. Export anything you want to keep first.
+                {modal === "New request" && remember && !saveError
+                  ? "Your saved project stays in Projects. The new review starts with autosave off."
+                  : "This clears the open review and its saved copy, if any. Download a copy before continuing."}
               </p>
               <div className="lower row">
                 <button className="small" onClick={() => setModal(null)}>
@@ -1742,7 +1896,12 @@ export default function Home() {
                     Save file
                   </button>
                 )}
-                <button className="primary compact" onClick={() => reset(null)}>
+                <button
+                  className="primary compact"
+                  onClick={() => {
+                    if (detach(modal === "Clear draft")) reset(null);
+                  }}
+                >
                   {modal === "Clear draft"
                     ? "Clear review"
                     : "Start new request"}
@@ -1835,6 +1994,7 @@ export default function Home() {
                       value={linkField || ""}
                       onChange={(e) => {
                         setLinkField((e.target.value as Field) || null);
+                        setTopic(undefined);
                         setReplyQuestion("");
                         setLinked({});
                       }}
@@ -1848,7 +2008,22 @@ export default function Home() {
                     </select>
                   </label>
                 )}
-              <div className="row between wrap lower">
+              <div className="row between wrap lower swapActions">
+                {modal === "Add client reply" &&
+                  sample === changeExample &&
+                  !linkField &&
+                  p?.sources.length === 1 && (
+                    <button
+                      className="small"
+                      onClick={() =>
+                        setTemp(
+                          "Just one small change. Can we replace the contact form with a complete booking system? Same budget, please.",
+                        )
+                      }
+                    >
+                      Try a swap
+                    </button>
+                  )}
                 {modal === "Add client reply" &&
                 sample &&
                 !linkField &&
@@ -1928,6 +2103,7 @@ export default function Home() {
                   Answered · {preview.closed.join(", ")}
                 </div>
               )}
+              {preview && <Impact p={preview.next} items={changes} />}
               <p>New statements from this reply</p>
               {changes
                 .filter((x) => x.src === p.sources.length)
@@ -1938,7 +2114,9 @@ export default function Home() {
                       {x.conflict
                         ? "Conflict"
                         : x.pending
-                          ? "New work · held"
+                          ? x.swap
+                            ? "Scope change · held"
+                            : "New work · held"
                           : x.status}
                     </mark>
                     <p>“{x.quote}”</p>

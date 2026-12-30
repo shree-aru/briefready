@@ -84,7 +84,11 @@ export function quoteFor(p: Project, items: Finding[]) {
   const rate = Math.round(Number(p.rate) * 100);
   const rows = items
     .filter(
-      (x) => x.pending && verified(p.sources, x) && Number(p.hours[x.id]) > 0,
+      (x) =>
+        x.pending &&
+        !x.swap?.removal &&
+        verified(p.sources, x) &&
+        Number(p.hours[x.id]) > 0,
     )
     .map((x) => {
       const units = Math.round(Number(p.hours[x.id]) * 100);
@@ -100,12 +104,13 @@ export function quoteFor(p: Project, items: Finding[]) {
     rows.every((r) => r.units <= 1000000 && r.cents > 0);
   const message = valid
     ? [
-        "Thanks for the update! I can quote these additions separately from the current scope.",
+        "Thanks for the update! Here’s a separate estimate for the proposed work.",
         rows
           .map(
             (r) =>
               "• " +
               r.quote +
+              (r.swap ? " (replacing " + r.swap.original + ")" : "") +
               " — " +
               r.units / 100 +
               " h · " +

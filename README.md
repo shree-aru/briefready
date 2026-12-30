@@ -1,4 +1,4 @@
-# BriefReady 3.0
+# BriefReady 4.0
 
 [![Open live demo on GitHub Pages](docs/live-demo.svg)](https://shree-aru.github.io/briefready/)
 
@@ -13,6 +13,18 @@ BriefReady helps freelancers and small teams turn client messages into an editab
 Built by **CypherSquad**. The GitHub Pages app runs in your browser without an account, database or API key.
 
 ![BriefReady highlights the client's original words beside one confirmed deliverable, two unclear phrases and six missing decisions.](docs/review.jpeg)
+
+## Try a scope swap
+
+Open the [website example](https://shree-aru.github.io/briefready/?sample=scope-change), select **Review request** and lock the original scope. Under **Add reply**, choose **Try a swap** and **Review changes**.
+
+> Just one small change. Can we replace the contact form with a complete booking system? Same budget, please.
+
+- **Check the impact.** The preview pairs the original form with the proposed booking system. It prompts you to check availability, storage, reminders, cost and schedule. These implications are questions for review.
+- **Merge the message.** The contact form stays on your checklist until you choose **Accept swap**. **Leave out** keeps the previous work. Review the acceptance criteria if you change a deliverable.
+- **Open Risks.** Inspect the unchanged budget request, scheduling implications and source wording. Risk flags and readiness answer different questions.
+- **Choose Draft reply.** Select **Decline unpaid work**, try a different tone and edit the draft. Copy it to your own conversation. BriefReady never sends a message.
+- **Save the project.** Open **Projects**, enter a name and optional client, then select **Save to projects**. Search your saved work by name, client or project type.
 
 ## Try Scope Lock
 
@@ -70,6 +82,11 @@ Also add a booking form.
 
 | Tool | How it helps |
 | --- | --- |
+| Scope changes | Match a direct replacement or removal against a previous task. Check the source, possible dependencies and price before accepting. Ambiguous instructions may require manual review. |
+| Draft reply | Clarify work, quote additions, decline unpaid work, propose a new date or follow up. Drafts use local templates, selected context and any priced items. Check each draft before sending. |
+| Project risks | Review potential pricing, schedule, revision, payment and approval issues. Each flag explains its reason and suggests a next step. Flags are heuristic and can miss details. |
+| Project types | In Questions, review the detected profile or select Website, Brand design, Video, Mobile app, Social media or General. Click a suggested topic to include it in your numbered questions. |
+| Recent projects | Save, rename, search, resume, remove and back up individual projects in one browser. Restore an entire backup as separate copies. |
 | Readiness | See which key decisions have answers. Click the percentage to inspect the breakdown or adjust weights from 1× to 5×. Pending extras are separate. |
 | Import | Drop in a document or screenshot. Check and correct extracted text before adding it as a request or reply. |
 | Client link | Preview the chosen questions and optional confirmed statements. Clients can fill in answers, copy the response and send it back through your existing conversation. Paste the whole response into Add reply. |
@@ -90,7 +107,8 @@ Use **Copy brief** for an internal handoff in text or Markdown. Use **Client rec
 - When the browser reports an on-device language model is already available, **Check with on-device AI** offers an optional second pass. Each suggestion must match the request and is presented for manual review. The core workflow works without a model.
 
 - The static app processes messages in the browser. It accepts one request and up to 11 replies, with a limit of 6,000 characters per message.
-- The shield menu lets you remember one review on the current device. **Save review** downloads a JSON file for a separate project. Restore it through **Privacy & storage → Open review file**.
+- Saving to **Projects** enables local autosave for that project. The list uses browser localStorage with a limit of 100 projects or available storage, whichever comes first. The previously remembered review migrates automatically. Open projects in one tab at a time. Back up all projects before clearing browser storage. There is no cloud sync.
+- **Save review** downloads an individual JSON file. Restore it through **Privacy & storage → Open review file**. The v4 reader accepts v2 and v3 review files. **Projects → Restore backup** imports a multi-project file as new copies.
 - Browser drafts and downloaded files are unencrypted and include original messages. Avoid shared devices and handle exports as client documents.
 - An exact match proves the words appeared in the message. It cannot establish intent. Rules cover English and a limited set of Romanised Hindi phrases. They can miss unusual phrasing, conditions and exclusions. A 100% readiness score only means the tracked fields have answers. Check the source before committing to scope or price.
 
@@ -104,6 +122,9 @@ The app stores each quoted finding with its source message and character positio
 | `app/review.ts` | TypeScript extraction rules, Zod validation, quote verification and conflict detection |
 | `app/values.ts` | Date and budget comparison |
 | `app/workflow.ts` | Numbered questions, reply matching, review files and client recaps |
+| `app/changes.ts` | Match replacements and removals and explain potential impact |
+| `app/insights.ts` | Profile-specific questions, risk signals and editable message generation |
+| `app/projects.ts` | Local project storage, legacy migration, validation and backup recovery |
 | `app/scope.ts` | Readiness, snapshots, comparisons and itemised estimates |
 | `app/sharing.ts` | Client link validation, compact form data and numbered responses |
 | `app/importer.ts` | PDF.js, fflate and Tesseract.js with locally served workers and English data |
@@ -133,7 +154,7 @@ The [deployment workflow](.github/workflows/pages.yml) runs on pushes to `main` 
 
 ### Testing
 
-Read the [v3 unit test report](docs/test-run.txt) or check [the latest GitHub Actions run](https://github.com/shree-aru/briefready/actions/workflows/pages.yml) for current results. Vitest covers synthetic requests, exact quotes, conflicts, scope history, cost calculations, sharing and mocked model responses. Playwright exercises the static build, including the client form, PDF and Word import, and screenshot OCR. Phone tests use a narrow Chrome viewport. These checks do not measure accuracy on real client projects.
+Read the [v4 unit test report](docs/test-run.txt) or check [the latest GitHub Actions run](https://github.com/shree-aru/briefready/actions/workflows/pages.yml) for current results. Vitest covers synthetic requests, exact quotes, conflicts, scope history, cost calculations, sharing and mocked model responses. Playwright exercises the static build, including scope swaps, draft replies, project switching, industry questions, the client form, imports and screenshot OCR. Phone tests use a narrow Chrome viewport. These checks do not measure accuracy on real client projects.
 
 For desktop and mobile browser tests, start `npm run local` and run the following in a second terminal.
 
