@@ -169,4 +169,4 @@ npm run e2e -- --workers=1
 - The build copies PDF.js, Tesseract.js, OCR data from `@tesseract.js-data/eng`, and associated notices to `public/reader/`. DOCX extraction uses fflate.
 - `docs/` includes notices for the fonts, icons and Next.js.
 
-Developed by **CypherSquad** with OpenAI Codex assistance.
+Developed by **CypherSquad** 
